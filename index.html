@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cabine Imunologia - Análises Clínicas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="app">
+        <!-- Tela de Carregamento / Permissão -->
+        <div id="loading-screen" class="screen active">
+            <h1>Cabine Imunológica</h1>
+            <p>Prepare-se para descobrir qual célula de defesa vai te acompanhar!</p>
+            <button id="start-btn">Iniciar Câmera</button>
+        </div>
+
+        <!-- Tela da Câmera -->
+        <div id="camera-screen" class="screen">
+            <div class="video-container">
+                <video id="video" autoplay playsinline></video>
+                <div class="overlay-guide"></div>
+            </div>
+            
+            <div class="controls">
+                <button id="switch-camera" class="icon-btn" title="Alternar Câmera">🔄</button>
+                <button id="capture-btn" class="capture-btn" title="Tirar Foto"></button>
+                <div class="spacer"></div> <!-- Para centralizar o botão de captura -->
+            </div>
+        </div>
+
+        <!-- Tela de Resultado -->
+        <div id="result-screen" class="screen">
+            <h2 id="result-title">Sua célula é:</h2>
+            <div class="canvas-container">
+                <canvas id="result-canvas"></canvas>
+            </div>
+            
+            <div class="action-buttons">
+                <button id="retake-btn" class="action-btn">Refazer</button>
+                <button id="save-btn" class="action-btn primary">Salvar</button>
+                <button id="share-btn" class="action-btn">Compartilhar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas Oculto para processamento interno -->
+    <canvas id="hidden-canvas" style="display: none;"></canvas>
+
+    <script src="script.js"></script>
+</body>
+</html>
