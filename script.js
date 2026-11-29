@@ -3,35 +3,35 @@ const CELLS = [
     { 
         id: 'neutrofilo', 
         name: 'Neutrófilo', 
-        imgPath: 'img/neutrofilo.png', 
+        imgPath: 'img/neutrofilo.jpeg', 
         color: '#f8bbd0',
         phrase: "Estou na linha de frente da sua defesa! Combato bactérias para proteger seu organismo."
     },
     { 
         id: 'eosinofilo', 
         name: 'Eosinófilo', 
-        imgPath: 'img/eosinofilo.png', 
+        imgPath: 'img/eosinofilo.jpeg', 
         color: '#ffcc80',
         phrase: "Tem parasitas por aí? Pode contar comigo! Também participo das reações alérgicas."
     },
     { 
         id: 'basofilo', 
         name: 'Basófilo', 
-        imgPath: 'img/basofilo.png', 
+        imgPath: 'img/basofilo.jpeg', 
         color: '#d1c4e9',
         phrase: "Começou a alergia? Eu participo dessa reação liberando histamina!"
     },
     { 
         id: 'linfocito', 
         name: 'Linfócito', 
-        imgPath: 'img/linfocito.png', 
+        imgPath: 'img/linfocito.jpeg', 
         color: '#b3e5fc',
         phrase: "Eu reconheço ameaças e ajudo seu organismo a construir uma defesa específica!"
     },
     { 
         id: 'celula-nk', 
         name: 'Célula NK', 
-        imgPath: 'img/celula-nk.png', 
+        imgPath: 'img/celula-nk.jpeg', 
         color: '#c8e6c9',
         phrase: "Encontrei uma célula infectada ou tumoral? Eu posso destruí-la!"
     }
