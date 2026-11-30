@@ -373,7 +373,7 @@ async function processImage(userImg) {
         let lines;
 
         do {
-            ctx.font = `bold ${fontSize}px Times New Roman`;
+            ctx.font = `bold ${fontSize}px times new roman`;
             lineHeight = fontSize * 1.12;
 
             lines = getLines(
@@ -384,14 +384,14 @@ async function processImage(userImg) {
 
             if (
                 lines.length * lineHeight <= textH ||
-                fontSize <= 7
+                fontSize <= 8
             ) {
                 break;
             }
 
             fontSize -= 0.5;
 
-        } while (fontSize >= 7);
+        } while (fontSize >= 8);
 
         const totalTextHeight = lines.length * lineHeight;
 
