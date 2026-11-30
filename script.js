@@ -323,8 +323,8 @@ async function processImage(userImg) {
         const cellX = areaX + areaW * 0.02;
         const cellY = areaY + areaH * 0.04;
 
-        const cellMaxW = areaW * 0.90;
-        const cellMaxH = areaH * 0.57;
+        const cellMaxW = areaW * 0.89;
+        const cellMaxH = areaH * 0.56;
 
         drawCellImage(
             ctx,
@@ -340,7 +340,7 @@ async function processImage(userImg) {
         const textX = areaX + areaW * 0.05;
         const textY = areaY + areaH * 0.45;
 
-        const textW = areaW * 0.80;
+        const textW = areaW * 0.90;
         const textH = areaH * 0.38;
 
         const textPadding = textW * 0.025;
