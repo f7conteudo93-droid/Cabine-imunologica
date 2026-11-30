@@ -373,7 +373,7 @@ async function processImage(userImg) {
         let lines;
 
         do {
-            ctx.font = `bold ${fontSize}px times new roman`;
+            ctx.font = `bold ${fontSize}px "Times New Roman"`;
             lineHeight = fontSize * 1.12;
 
             lines = getLines(
