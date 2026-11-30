@@ -1,4 +1,3 @@
-
 // ============================================
 // CONFIGURAÇÕES DO PROJETO
 // ============================================
@@ -112,7 +111,11 @@ function loadImageFromFile(file) {
         reader.onload = (event) => {
             const img = new Image();
 
-            img.onload = () => resolve(img);
+            img.onload = () => {
+                // O navegador moderno já aplica EXIF automaticamente ao renderizar <img>,
+                // então a imagem já vem com a orientação correta.
+                resolve(img);
+            };
 
             img.onerror = () => reject(
                 new Error('Erro ao carregar imagem do arquivo.')
@@ -148,40 +151,35 @@ function loadImage(path) {
 }
 
 // ============================================
-// 3. AJUSTAR FOTO SEM DEFORMAR
+// 3. AJUSTAR FOTO SEM CORTAR (LETTERBOX)
 // ============================================
 
-function drawImageCover(ctx, img, width, height) {
+function drawImageContain(ctx, img, width, height) {
     const sourceWidth = img.width || img.naturalWidth;
     const sourceHeight = img.height || img.naturalHeight;
 
     const sourceAspect = sourceWidth / sourceHeight;
     const targetAspect = width / height;
 
-    let cropX = 0;
-    let cropY = 0;
-    let cropWidth = sourceWidth;
-    let cropHeight = sourceHeight;
+    let drawWidth, drawHeight, offsetX, offsetY;
 
     if (sourceAspect > targetAspect) {
-        cropWidth = sourceHeight * targetAspect;
-        cropX = (sourceWidth - cropWidth) / 2;
+        drawWidth = width;
+        drawHeight = width / sourceAspect;
+        offsetX = 0;
+        offsetY = (height - drawHeight) / 2;
     } else {
-        cropHeight = sourceWidth / targetAspect;
-        cropY = (sourceHeight - cropHeight) / 2;
+        drawHeight = height;
+        drawWidth = height * sourceAspect;
+        offsetX = (width - drawWidth) / 2;
+        offsetY = 0;
     }
 
-    ctx.drawImage(
-        img,
-        cropX,
-        cropY,
-        cropWidth,
-        cropHeight,
-        0,
-        0,
-        width,
-        height
-    );
+    // Fundo branco para preencher as faixas
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
 }
 
 // ============================================
@@ -322,13 +320,10 @@ async function processImage(userImg) {
         }
 
         // ----------------------------------------
-        // 7.1 - DESENHAR A FOTO
+        // 7.1 - DESENHAR A FOTO (SEM CORTES)
         // ----------------------------------------
 
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, targetWidth, targetHeight);
-
-        drawImageCover(
+        drawImageContain(
             ctx,
             userImg,
             targetWidth,
@@ -359,9 +354,6 @@ async function processImage(userImg) {
         // ----------------------------------------
         // 7.4 - IMAGEM DA CÉLULA
         // ----------------------------------------
-
-        // Imagem ampliada e posicionada mais à esquerda
-        // O nome já está dentro da própria imagem PNG
 
         const cellX = areaX + areaW * 0.02;
         const cellY = areaY + areaH * 0.10;
@@ -428,37 +420,90 @@ async function processImage(userImg) {
             fontSize -= 0.5;
         }
 
-        ctx.font = `bold ${fontSize}px Arial`;
+        // Se mesmo com fonte mínima não couber, reduzir a célula
+        // e aumentar as áreas de texto
+        if (!layout.fits) {
+            // Reduzir célula para 30% e expandir áreas de texto
+            const newCellMaxW = areaW * 0.30;
+            const newCellMaxH = areaH * 0.50;
 
-        // Escrever a primeira parte à direita
-        let currentY = rightArea.y;
-
-        for (const line of layout.rightLines) {
-            ctx.fillText(
-                line,
-                rightArea.x,
-                currentY,
-                rightArea.width
+            drawCellImage(
+                ctx,
+                cellImg,
+                cellX,
+                cellY,
+                newCellMaxW,
+                newCellMaxH
             );
 
-            currentY += layout.lineHeight;
+            // Recalcular áreas com mais espaço para texto
+            const newRightArea = {
+                x: areaX + areaW * 0.36,
+                y: areaY + areaH * 0.10,
+                width: areaW * 0.38,
+                height: areaH * 0.50
+            };
+
+            const newBottomArea = {
+                x: areaX + areaW * 0.04,
+                y: areaY + areaH * 0.65,
+                width: areaW * 0.72,
+                height: areaH * 0.30
+            };
+
+            // Tentar novamente com fonte menor
+            fontSize = areaH * 0.055;
+
+            while (fontSize >= 6) {
+                layout = fitTextInAreas(
+                    ctx,
+                    selectedCell.phrase,
+                    fontSize,
+                    newRightArea,
+                    newBottomArea
+                );
+
+                if (layout.fits) {
+                    break;
+                }
+
+                fontSize -= 0.5;
+            }
+
+            // Desenhar com as novas áreas
+            ctx.font = `bold ${fontSize}px Arial`;
+
+            let currentY = newRightArea.y;
+            for (const line of layout.rightLines) {
+                ctx.fillText(line, newRightArea.x, currentY, newRightArea.width);
+                currentY += layout.lineHeight;
+            }
+
+            currentY = newBottomArea.y;
+            for (const line of layout.bottomLines) {
+                ctx.fillText(line, newBottomArea.x, currentY, newBottomArea.width);
+                currentY += layout.lineHeight;
+            }
+
+            ctx.restore();
+        } else {
+            // Desenhar com as áreas originais
+            ctx.font = `bold ${fontSize}px Arial`;
+
+            let currentY = rightArea.y;
+            for (const line of layout.rightLines) {
+                ctx.fillText(line, rightArea.x, currentY, rightArea.width);
+                currentY += layout.lineHeight;
+            }
+
+            currentY = bottomArea.y;
+            for (const line of layout.bottomLines) {
+                ctx.fillText(line, bottomArea.x, currentY, bottomArea.width);
+                currentY += layout.lineHeight;
+            }
+
+            ctx.restore();
         }
-
-        // Continuar a frase abaixo da imagem
-        currentY = bottomArea.y;
-
-        for (const line of layout.bottomLines) {
-            ctx.fillText(
-                line,
-                bottomArea.x,
-                currentY,
-                bottomArea.width
-            );
-
-            currentY += layout.lineHeight;
-        }
-
-        ctx.restore();
 
         // ----------------------------------------
         // 7.7 - MOSTRAR RESULTADO
