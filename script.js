@@ -1,3 +1,4 @@
+
 // ============================================
 // CONFIGURAÇÕES DO PROJETO
 // ============================================
@@ -111,12 +112,7 @@ function loadImageFromFile(file) {
         reader.onload = (event) => {
             const img = new Image();
 
-            img.onload = () => {
-                // O navegador moderno já aplica EXIF automaticamente ao renderizar <img>,
-                // então a imagem já vem com a orientação correta.
-                resolve(img);
-            };
-
+            img.onload = () => resolve(img);
             img.onerror = () => reject(
                 new Error('Erro ao carregar imagem do arquivo.')
             );
@@ -141,7 +137,6 @@ function loadImage(path) {
         const img = new Image();
 
         img.onload = () => resolve(img);
-
         img.onerror = () => reject(
             new Error('Erro ao carregar imagem: ' + path)
         );
@@ -151,39 +146,74 @@ function loadImage(path) {
 }
 
 // ============================================
-// 3. AJUSTAR FOTO SEM CORTAR (LETTERBOX)
+// 3. AJUSTAR FOTO SEM DEFORMAR
 // ============================================
 
-function drawImageContain(ctx, img, width, height) {
+function drawImageCover(ctx, img, width, height) {
     const sourceWidth = img.width || img.naturalWidth;
     const sourceHeight = img.height || img.naturalHeight;
 
     const sourceAspect = sourceWidth / sourceHeight;
     const targetAspect = width / height;
 
-    let drawWidth, drawHeight, offsetX, offsetY;
+    let cropX = 0;
+    let cropY = 0;
+    let cropWidth = sourceWidth;
+    let cropHeight = sourceHeight;
 
     if (sourceAspect > targetAspect) {
-        drawWidth = width;
-        drawHeight = width / sourceAspect;
-        offsetX = 0;
-        offsetY = (height - drawHeight) / 2;
+        cropWidth = sourceHeight * targetAspect;
+        cropX = (sourceWidth - cropWidth) / 2;
     } else {
-        drawHeight = height;
-        drawWidth = height * sourceAspect;
-        offsetX = (width - drawWidth) / 2;
-        offsetY = 0;
+        cropHeight = sourceWidth / targetAspect;
+        cropY = (sourceHeight - cropHeight) / 2;
     }
 
-    // Fundo branco para preencher as faixas
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+    ctx.drawImage(
+        img,
+        cropX,
+        cropY,
+        cropWidth,
+        cropHeight,
+        0,
+        0,
+        width,
+        height
+    );
 }
 
 // ============================================
-// 4. CONTROLE DOS BOTÕES
+// 4. QUEBRAR TEXTO EM LINHAS
+// ============================================
+
+function getLines(ctx, text, maxWidth) {
+    const words = text.split(' ');
+    const lines = [];
+    let line = '';
+
+    for (const word of words) {
+        const testLine = line
+            ? line + ' ' + word
+            : word;
+
+        if (
+            ctx.measureText(testLine).width > maxWidth &&
+            line !== ''
+        ) {
+            lines.push(line);
+            line = word;
+        } else {
+            line = testLine;
+        }
+    }
+
+    if (line) lines.push(line);
+
+    return lines;
+}
+
+// ============================================
+// 5. CONTROLE DOS BOTÕES
 // ============================================
 
 function setActionButtonsState(enabled) {
@@ -198,7 +228,7 @@ function setActionButtonsState(enabled) {
 }
 
 // ============================================
-// 5. DESENHAR A CÉLULA SEM DEFORMAR
+// 6. DESENHAR A CÉLULA SEM DEFORMAR
 // ============================================
 
 function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
@@ -226,83 +256,22 @@ function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
 }
 
 // ============================================
-// 6. ORGANIZAR A FRASE EM DUAS ÁREAS
-// ============================================
-
-function fitTextInAreas(ctx, phrase, fontSize, rightArea, bottomArea) {
-    ctx.font = `bold ${fontSize}px Arial`;
-
-    const lineHeight = fontSize * 1.16;
-    const words = phrase.split(' ');
-
-    function fillArea(startIndex, area) {
-        const maxLines = Math.floor(area.height / lineHeight);
-        const lines = [];
-
-        let currentLine = '';
-        let index = startIndex;
-
-        while (index < words.length && lines.length < maxLines) {
-            const testLine = currentLine
-                ? currentLine + ' ' + words[index]
-                : words[index];
-
-            if (ctx.measureText(testLine).width <= area.width) {
-                currentLine = testLine;
-                index++;
-            } else if (currentLine) {
-                lines.push(currentLine);
-                currentLine = '';
-            } else {
-                break;
-            }
-        }
-
-        if (currentLine && lines.length < maxLines) {
-            lines.push(currentLine);
-        }
-
-        return {
-            lines,
-            nextIndex: index
-        };
-    }
-
-    const rightResult = fillArea(0, rightArea);
-
-    const bottomResult = fillArea(
-        rightResult.nextIndex,
-        bottomArea
-    );
-
-    return {
-        rightLines: rightResult.lines,
-        bottomLines: bottomResult.lines,
-        fits: bottomResult.nextIndex === words.length,
-        lineHeight
-    };
-}
-
-// ============================================
 // 7. PROCESSAMENTO E COMPOSIÇÃO DA IMAGEM
 // ============================================
 
 async function processImage(userImg) {
     try {
-        // Sortear uma célula
         const randomIndex = Math.floor(
             Math.random() * CELLS.length
         );
 
         selectedCell = CELLS[randomIndex];
 
-        // Carregar moldura e célula
         const [frameImg, cellImg] = await Promise.all([
             loadImage(MOLDURA_BASE),
             loadImage(selectedCell.imgPath)
         ]);
 
-        // Manter dimensões originais da moldura
         const targetWidth = frameImg.naturalWidth;
         const targetHeight = frameImg.naturalHeight;
 
@@ -319,21 +288,18 @@ async function processImage(userImg) {
             throw new Error('Não foi possível preparar a imagem.');
         }
 
-        // ----------------------------------------
-        // 7.1 - DESENHAR A FOTO (SEM CORTES)
-        // ----------------------------------------
+        // FOTO
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
 
-        drawImageContain(
+        drawImageCover(
             ctx,
             userImg,
             targetWidth,
             targetHeight
         );
 
-        // ----------------------------------------
-        // 7.2 - DESENHAR A MOLDURA
-        // ----------------------------------------
-
+        // MOLDURA
         ctx.drawImage(
             frameImg,
             0,
@@ -342,24 +308,23 @@ async function processImage(userImg) {
             targetHeight
         );
 
-        // ----------------------------------------
-        // 7.3 - ÁREA DO POST-IT
-        // ----------------------------------------
+        // ========================================
+        // POST-IT: POSICIONAMENTO DOS ELEMENTOS
+        // ========================================
 
         const areaX = targetWidth * 0.65;
         const areaY = targetHeight * 0.72;
         const areaW = targetWidth * 0.30;
         const areaH = targetHeight * 0.22;
 
-        // ----------------------------------------
-        // 7.4 - IMAGEM DA CÉLULA
-        // ----------------------------------------
+        // CÉLULA: MAIOR E NO CANTO SUPERIOR
+        // O NOME JÁ ESTÁ NA IMAGEM ORIGINAL
 
-        const cellX = areaX + areaW * 0.02;
-        const cellY = areaY + areaH * 0.10;
+        const cellX = areaX + areaW * 0.06;
+        const cellY = areaY + areaH * 0.04;
 
-        const cellMaxW = areaW * 0.41;
-        const cellMaxH = areaH * 0.68;
+        const cellMaxW = areaW * 0.88;
+        const cellMaxH = areaH * 0.55;
 
         drawCellImage(
             ctx,
@@ -370,144 +335,79 @@ async function processImage(userImg) {
             cellMaxH
         );
 
-        // ----------------------------------------
-        // 7.5 - ÁREAS DA FRASE
-        // ----------------------------------------
+        // FRASE: ABAIXO DA CÉLULA ATÉ O FINAL DO POST-IT
 
-        // Parte da frase à direita da célula
-        const rightArea = {
-            x: areaX + areaW * 0.47,
-            y: areaY + areaH * 0.15,
-            width: areaW * 0.27,
-            height: areaH * 0.47
-        };
+        const textX = areaX + areaW * 0.05;
+        const textY = areaY + areaH * 0.59;
 
-        // Continuação da frase abaixo da célula
-        const bottomArea = {
-            x: areaX + areaW * 0.04,
-            y: areaY + areaH * 0.76,
-            width: areaW * 0.72,
-            height: areaH * 0.21
-        };
+        const textW = areaW * 0.90;
+        const textH = areaH * 0.38;
 
-        // ----------------------------------------
-        // 7.6 - AJUSTAR E ESCREVER A FRASE
-        // ----------------------------------------
+        const textPadding = textW * 0.025;
+        const maxTextWidth = textW - textPadding * 2;
 
         ctx.save();
 
+        ctx.beginPath();
+        ctx.rect(
+            textX,
+            textY,
+            textW,
+            textH
+        );
+        ctx.clip();
+
         ctx.fillStyle = '#333333';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
 
-        let fontSize = areaH * 0.065;
-        let layout;
+        let fontSize = areaH * 0.105;
+        let lineHeight;
+        let lines;
 
-        // Reduzir a fonte somente se necessário
-        while (fontSize >= 8) {
-            layout = fitTextInAreas(
+        do {
+            ctx.font = `bold ${fontSize}px Arial`;
+            lineHeight = fontSize * 1.12;
+
+            lines = getLines(
                 ctx,
                 selectedCell.phrase,
-                fontSize,
-                rightArea,
-                bottomArea
+                maxTextWidth
             );
 
-            if (layout.fits) {
+            if (
+                lines.length * lineHeight <= textH ||
+                fontSize <= 8
+            ) {
                 break;
             }
 
             fontSize -= 0.5;
-        }
 
-        // Se mesmo com fonte mínima não couber, reduzir a célula
-        // e aumentar as áreas de texto
-        if (!layout.fits) {
-            // Reduzir célula para 30% e expandir áreas de texto
-            const newCellMaxW = areaW * 0.30;
-            const newCellMaxH = areaH * 0.50;
+        } while (fontSize >= 8);
 
-            drawCellImage(
-                ctx,
-                cellImg,
-                cellX,
-                cellY,
-                newCellMaxW,
-                newCellMaxH
+        const totalTextHeight = lines.length * lineHeight;
+
+        let currentY =
+            textY +
+            (textH - totalTextHeight) / 2 +
+            lineHeight / 2;
+
+        for (const line of lines) {
+            ctx.fillText(
+                line,
+                textX + textW / 2,
+                currentY
             );
 
-            // Recalcular áreas com mais espaço para texto
-            const newRightArea = {
-                x: areaX + areaW * 0.36,
-                y: areaY + areaH * 0.10,
-                width: areaW * 0.38,
-                height: areaH * 0.50
-            };
-
-            const newBottomArea = {
-                x: areaX + areaW * 0.04,
-                y: areaY + areaH * 0.65,
-                width: areaW * 0.72,
-                height: areaH * 0.30
-            };
-
-            // Tentar novamente com fonte menor
-            fontSize = areaH * 0.055;
-
-            while (fontSize >= 6) {
-                layout = fitTextInAreas(
-                    ctx,
-                    selectedCell.phrase,
-                    fontSize,
-                    newRightArea,
-                    newBottomArea
-                );
-
-                if (layout.fits) {
-                    break;
-                }
-
-                fontSize -= 0.5;
-            }
-
-            // Desenhar com as novas áreas
-            ctx.font = `bold ${fontSize}px Arial`;
-
-            let currentY = newRightArea.y;
-            for (const line of layout.rightLines) {
-                ctx.fillText(line, newRightArea.x, currentY, newRightArea.width);
-                currentY += layout.lineHeight;
-            }
-
-            currentY = newBottomArea.y;
-            for (const line of layout.bottomLines) {
-                ctx.fillText(line, newBottomArea.x, currentY, newBottomArea.width);
-                currentY += layout.lineHeight;
-            }
-
-            ctx.restore();
-        } else {
-            // Desenhar com as áreas originais
-            ctx.font = `bold ${fontSize}px Arial`;
-
-            let currentY = rightArea.y;
-            for (const line of layout.rightLines) {
-                ctx.fillText(line, rightArea.x, currentY, rightArea.width);
-                currentY += layout.lineHeight;
-            }
-
-            currentY = bottomArea.y;
-            for (const line of layout.bottomLines) {
-                ctx.fillText(line, bottomArea.x, currentY, bottomArea.width);
-                currentY += layout.lineHeight;
-            }
-
-            ctx.restore();
+            currentY += lineHeight;
         }
 
-        // ----------------------------------------
-        // 7.7 - MOSTRAR RESULTADO
-        // ----------------------------------------
+        ctx.restore();
+
+        // ========================================
+        // 7.6 - MOSTRAR RESULTADO
+        // ========================================
 
         resultCanvas.width = targetWidth;
         resultCanvas.height = targetHeight;
@@ -518,19 +418,14 @@ async function processImage(userImg) {
             throw new Error('Não foi possível exibir o resultado.');
         }
 
-        resultCtx.drawImage(
-            hiddenCanvas,
-            0,
-            0
-        );
+        resultCtx.drawImage(hiddenCanvas, 0, 0);
 
-        // Não repetir o nome que já aparece na imagem
         document.getElementById('result-title').innerText =
-            'Sua célula de defesa está na imagem!';
+            `Você tirou: ${selectedCell.name}!`;
 
-        // ----------------------------------------
-        // 7.8 - GERAR IMAGEM FINAL
-        // ----------------------------------------
+        // ========================================
+        // 7.7 - GERAR IMAGEM FINAL
+        // ========================================
 
         const blob = await new Promise((resolve, reject) => {
             hiddenCanvas.toBlob((result) => {
@@ -565,7 +460,6 @@ async function processImage(userImg) {
         console.error('Erro no processamento:', error);
 
         finalImageBlob = null;
-
         setActionButtonsState(false);
 
         alert(
@@ -582,7 +476,6 @@ function saveImage() {
     if (!finalImageBlob) return;
 
     const url = URL.createObjectURL(finalImageBlob);
-
     const a = document.createElement('a');
 
     a.href = url;
@@ -653,7 +546,6 @@ retakeBtn.addEventListener('click', () => {
 });
 
 saveBtn.addEventListener('click', saveImage);
-
 shareBtn.addEventListener('click', shareImage);
 
 // ============================================
