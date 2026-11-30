@@ -338,10 +338,10 @@ async function processImage(userImg) {
         // FRASE: FRENTE DA CÉLULA ATÉ O FINAL DO POST-IT
 
         const textX = areaX + areaW * 0.05;
-        const textY = areaY + areaH * 0.35;
+        const textY = areaY + areaH * 0.28;
 
         const textW = areaW * 0.90;
-        const textH = areaH * 0.48;
+        const textH = areaH * 0.58;
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
