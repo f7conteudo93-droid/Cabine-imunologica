@@ -320,11 +320,11 @@ async function processImage(userImg) {
         // CÉLULA: MAIOR E NO CANTO SUPERIOR ESQUERDO
         // O NOME JÁ ESTÁ NA IMAGEM ORIGINAL
 
-        const cellX = areaX + areaW * 0.04;
-        const cellY = areaY + areaH * 0.03;
+        const cellX = areaX + areaW * 0.07;
+        const cellY = areaY + areaH * 0.04;
 
-        const cellMaxW = areaW * 0.89;
-        const cellMaxH = areaH * 0.56;
+        const cellMaxW = areaW * 0.88;
+        const cellMaxH = areaH * 0.55;
 
         drawCellImage(
             ctx,
@@ -340,8 +340,8 @@ async function processImage(userImg) {
         const textX = areaX + areaW * 0.05;
         const textY = areaY + areaH * 0.59;
 
-        const textW = areaW * 0.90;
-        const textH = areaH * 0.38;
+        const textW = areaW * 0.89;
+        const textH = areaH * 0.28;
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
