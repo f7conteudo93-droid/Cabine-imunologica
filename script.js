@@ -346,6 +346,7 @@ async function processImage(userImg) {
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
 
+       
         ctx.save();
 
         ctx.beginPath();
@@ -360,11 +361,12 @@ async function processImage(userImg) {
         ctx.fillStyle = '#333333';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const centerX = textX + textW / 2;
-const centerY = textY + textH / 2;
 
-ctx.translate(centerX, centerY);
-ctx.rotate(-0.02);
+        const centerX = textX + textW / 2;
+        const centerY = textY + textH / 2;
+
+        ctx.translate(centerX, centerY);
+        ctx.rotate(-0.02);
 
         let fontSize = areaH * 0.105;
         let lineHeight;
@@ -394,14 +396,13 @@ ctx.rotate(-0.02);
         const totalTextHeight = lines.length * lineHeight;
 
         let currentY =
-            textY +
             (textH - totalTextHeight) / 2 +
             lineHeight / 2;
 
         for (const line of lines) {
             ctx.fillText(
                 line,
-                textX + textW / 2,
+                0,
                 currentY
             );
 
@@ -409,6 +410,7 @@ ctx.rotate(-0.02);
         }
 
         ctx.restore();
+
 
         // ========================================
         // 7.6 - MOSTRAR RESULTADO
