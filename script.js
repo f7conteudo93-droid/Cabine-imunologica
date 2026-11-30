@@ -113,7 +113,6 @@ function loadImageFromFile(file) {
             const img = new Image();
 
             img.onload = () => resolve(img);
-
             img.onerror = () => reject(
                 new Error('Erro ao carregar imagem do arquivo.')
             );
@@ -138,7 +137,6 @@ function loadImage(path) {
         const img = new Image();
 
         img.onload = () => resolve(img);
-
         img.onerror = () => reject(
             new Error('Erro ao carregar imagem: ' + path)
         );
@@ -209,9 +207,7 @@ function getLines(ctx, text, maxWidth) {
         }
     }
 
-    if (line) {
-        lines.push(line);
-    }
+    if (line) lines.push(line);
 
     return lines;
 }
@@ -265,20 +261,17 @@ function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
 
 async function processImage(userImg) {
     try {
-        // Sortear uma célula
         const randomIndex = Math.floor(
             Math.random() * CELLS.length
         );
 
         selectedCell = CELLS[randomIndex];
 
-        // Carregar moldura e célula
         const [frameImg, cellImg] = await Promise.all([
             loadImage(MOLDURA_BASE),
             loadImage(selectedCell.imgPath)
         ]);
 
-        // Manter as dimensões originais da moldura
         const targetWidth = frameImg.naturalWidth;
         const targetHeight = frameImg.naturalHeight;
 
@@ -295,10 +288,7 @@ async function processImage(userImg) {
             throw new Error('Não foi possível preparar a imagem.');
         }
 
-        // ----------------------------------------
-        // 7.1 - DESENHAR A FOTO
-        // ----------------------------------------
-
+        // FOTO
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, targetWidth, targetHeight);
 
@@ -309,10 +299,7 @@ async function processImage(userImg) {
             targetHeight
         );
 
-        // ----------------------------------------
-        // 7.2 - DESENHAR A MOLDURA
-        // ----------------------------------------
-
+        // MOLDURA
         ctx.drawImage(
             frameImg,
             0,
@@ -321,24 +308,22 @@ async function processImage(userImg) {
             targetHeight
         );
 
-        // ----------------------------------------
-        // 7.3 - ÁREA BRANCA DO POST-IT
-        // ----------------------------------------
+        // ========================================
+        // POST-IT: POSICIONAMENTO DOS ELEMENTOS
+        // ========================================
 
-        const areaX = targetWidth * 0.665;
-        const areaY = targetHeight * 0.755;
-        const areaW = targetWidth * 0.285;
-        const areaH = targetHeight * 0.175;
+        // Área de referência do post-it
+        const areaX = targetWidth * 0.65;
+        const areaY = targetHeight * 0.72;
+        const areaW = targetWidth * 0.30;
+        const areaH = targetHeight * 0.22;
 
-        // ----------------------------------------
-        // 7.4 - CÉLULA NO CANTO SUPERIOR ESQUERDO
-        // ----------------------------------------
+        // CÉLULA: MAIOR E NO CANTO SUPERIOR ESQUERDO
+        const cellX = areaX + areaW * 0.08;
+        const cellY = areaY + areaH * 0.10;
 
-        const cellX = areaX + areaW * 0.04;
-        const cellY = areaY + areaH * 0.035;
-
-        const cellMaxW = areaW * 0.43;
-        const cellMaxH = areaH * 0.42;
+        const cellMaxW = areaW * 0.62;
+        const cellMaxH = areaH * 0.43;
 
         drawCellImage(
             ctx,
@@ -349,24 +334,19 @@ async function processImage(userImg) {
             cellMaxH
         );
 
-        // ----------------------------------------
-        // 7.5 - FRASE ABAIXO DA CÉLULA
-        // ----------------------------------------
+        // FRASE: ABAIXO DA CÉLULA
+        // Largura reduzida para não entrar na área do microscópio
+        const textX = areaX + areaW * 0.08;
+        const textY = areaY + areaH * 0.57;
 
-        const textX = areaX + areaW * 0.05;
-        const textY = areaY + areaH * 0.49;
-
-        const textW = areaW * 0.90;
-        const textH = areaH * 0.46;
+        const textW = areaW * 0.68;
+        const textH = areaH * 0.34;
 
         const textPadding = textW * 0.025;
-
         const maxTextWidth = textW - textPadding * 2;
-        const maxTextHeight = textH;
 
         ctx.save();
 
-        // Impedir que o texto ultrapasse o espaço da frase
         ctx.beginPath();
         ctx.rect(
             textX,
@@ -380,15 +360,13 @@ async function processImage(userImg) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        let fontSize = areaH * 0.105;
+        let fontSize = areaH * 0.085;
         let lineHeight;
         let lines;
 
-        // Ajustar a fonte para caber toda a frase
         do {
             ctx.font = `bold ${fontSize}px Arial`;
-
-            lineHeight = fontSize * 1.18;
+            lineHeight = fontSize * 1.15;
 
             lines = getLines(
                 ctx,
@@ -397,17 +375,16 @@ async function processImage(userImg) {
             );
 
             if (
-                lines.length * lineHeight <= maxTextHeight ||
-                fontSize <= 12
+                lines.length * lineHeight <= textH ||
+                fontSize <= 11
             ) {
                 break;
             }
 
-            fontSize -= 1;
+            fontSize -= 0.5;
 
-        } while (fontSize >= 12);
+        } while (fontSize >= 11);
 
-        // Centralizar a frase na área disponível
         const totalTextHeight = lines.length * lineHeight;
 
         let currentY =
@@ -427,9 +404,9 @@ async function processImage(userImg) {
 
         ctx.restore();
 
-        // ----------------------------------------
+        // ========================================
         // 7.6 - MOSTRAR RESULTADO
-        // ----------------------------------------
+        // ========================================
 
         resultCanvas.width = targetWidth;
         resultCanvas.height = targetHeight;
@@ -440,18 +417,14 @@ async function processImage(userImg) {
             throw new Error('Não foi possível exibir o resultado.');
         }
 
-        resultCtx.drawImage(
-            hiddenCanvas,
-            0,
-            0
-        );
+        resultCtx.drawImage(hiddenCanvas, 0, 0);
 
         document.getElementById('result-title').innerText =
             `Você tirou: ${selectedCell.name}!`;
 
-        // ----------------------------------------
+        // ========================================
         // 7.7 - GERAR IMAGEM FINAL
-        // ----------------------------------------
+        // ========================================
 
         const blob = await new Promise((resolve, reject) => {
             hiddenCanvas.toBlob((result) => {
@@ -486,7 +459,6 @@ async function processImage(userImg) {
         console.error('Erro no processamento:', error);
 
         finalImageBlob = null;
-
         setActionButtonsState(false);
 
         alert(
@@ -503,7 +475,6 @@ function saveImage() {
     if (!finalImageBlob) return;
 
     const url = URL.createObjectURL(finalImageBlob);
-
     const a = document.createElement('a');
 
     a.href = url;
@@ -574,7 +545,6 @@ retakeBtn.addEventListener('click', () => {
 });
 
 saveBtn.addEventListener('click', saveImage);
-
 shareBtn.addEventListener('click', shareImage);
 
 // ============================================
