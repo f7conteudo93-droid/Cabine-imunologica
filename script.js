@@ -320,7 +320,7 @@ async function processImage(userImg) {
         // CÉLULA: MAIOR E NO CANTO SUPERIOR ESQUERDO
         // O NOME JÁ ESTÁ NA IMAGEM ORIGINAL
 
-        const cellX = areaX + areaW * 0.07;
+        const cellX = areaX + areaW * 0.02;
         const cellY = areaY + areaH * 0.04;
 
         const cellMaxW = areaW * 0.90;
@@ -338,9 +338,9 @@ async function processImage(userImg) {
         // FRASE: FRENTE DA CÉLULA ATÉ O FINAL DO POST-IT
 
         const textX = areaX + areaW * 0.05;
-        const textY = areaY + areaH * 0.59;
+        const textY = areaY + areaH * 0.45;
 
-        const textW = areaW * 0.89;
+        const textW = areaW * 0.80;
         const textH = areaH * 0.28;
 
         const textPadding = textW * 0.025;
