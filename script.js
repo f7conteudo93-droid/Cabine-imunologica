@@ -340,7 +340,7 @@ async function processImage(userImg) {
         const textX = areaX + areaW * 0.05;
         const textY = areaY + areaH * 0.28;
 
-        const textW = areaW * 0.90;
+        const textW = areaW * 0.80;
         const textH = areaH * 0.58;
 
         const textPadding = textW * 0.025;
