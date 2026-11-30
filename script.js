@@ -265,7 +265,7 @@ function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
 
 async function processImage(userImg) {
     try {
-        // Selecionar uma célula aleatoriamente
+        // Sortear uma célula
         const randomIndex = Math.floor(
             Math.random() * CELLS.length
         );
@@ -278,7 +278,7 @@ async function processImage(userImg) {
             loadImage(selectedCell.imgPath)
         ]);
 
-        // Usar as dimensões originais da moldura
+        // Manter as dimensões originais da moldura
         const targetWidth = frameImg.naturalWidth;
         const targetHeight = frameImg.naturalHeight;
 
@@ -322,35 +322,23 @@ async function processImage(userImg) {
         );
 
         // ----------------------------------------
-        // 7.3 - ÁREA DO POST-IT BRANCO
+        // 7.3 - ÁREA BRANCA DO POST-IT
         // ----------------------------------------
 
-        // Coordenadas proporcionais à moldura original
         const areaX = targetWidth * 0.665;
         const areaY = targetHeight * 0.755;
         const areaW = targetWidth * 0.285;
         const areaH = targetHeight * 0.175;
 
         // ----------------------------------------
-        // 7.4 - DIVISÃO ENTRE CÉLULA E FRASE
+        // 7.4 - CÉLULA NO CANTO SUPERIOR ESQUERDO
         // ----------------------------------------
 
-        // 32% para a imagem da célula
-        // 68% para a frase
-        const cellAreaW = areaW * 0.32;
-        const textAreaW = areaW * 0.68;
+        const cellX = areaX + areaW * 0.04;
+        const cellY = areaY + areaH * 0.035;
 
-        const cellPadding = cellAreaW * 0.08;
-
-        const cellX = areaX + cellPadding;
-        const cellY = areaY + areaH * 0.12;
-
-        const cellMaxW = cellAreaW - cellPadding * 2;
-        const cellMaxH = areaH * 0.76;
-
-        // ----------------------------------------
-        // 7.5 - DESENHAR A CÉLULA
-        // ----------------------------------------
+        const cellMaxW = areaW * 0.43;
+        const cellMaxH = areaH * 0.42;
 
         drawCellImage(
             ctx,
@@ -362,30 +350,45 @@ async function processImage(userImg) {
         );
 
         // ----------------------------------------
-        // 7.6 - ESCREVER A FRASE
+        // 7.5 - FRASE ABAIXO DA CÉLULA
         // ----------------------------------------
 
-        const textAreaX = areaX + cellAreaW;
+        const textX = areaX + areaW * 0.05;
+        const textY = areaY + areaH * 0.49;
 
-        const textPaddingX = textAreaW * 0.07;
-        const textPaddingY = areaH * 0.10;
+        const textW = areaW * 0.90;
+        const textH = areaH * 0.46;
 
-        const maxTextWidth = textAreaW - textPaddingX * 2;
-        const maxTextHeight = areaH - textPaddingY * 2;
+        const textPadding = textW * 0.025;
+
+        const maxTextWidth = textW - textPadding * 2;
+        const maxTextHeight = textH;
+
+        ctx.save();
+
+        // Impedir que o texto ultrapasse o espaço da frase
+        ctx.beginPath();
+        ctx.rect(
+            textX,
+            textY,
+            textW,
+            textH
+        );
+        ctx.clip();
 
         ctx.fillStyle = '#333333';
-        ctx.textAlign = 'left';
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        let fontSize = areaH * 0.13;
+        let fontSize = areaH * 0.105;
         let lineHeight;
         let lines;
 
-        // Diminuir a fonte até a frase caber
+        // Ajustar a fonte para caber toda a frase
         do {
             ctx.font = `bold ${fontSize}px Arial`;
 
-            lineHeight = fontSize * 1.25;
+            lineHeight = fontSize * 1.18;
 
             lines = getLines(
                 ctx,
@@ -404,26 +407,28 @@ async function processImage(userImg) {
 
         } while (fontSize >= 12);
 
-        // Centralizar o texto verticalmente
+        // Centralizar a frase na área disponível
         const totalTextHeight = lines.length * lineHeight;
 
-        let textY =
-            areaY +
-            (areaH - totalTextHeight) / 2 +
+        let currentY =
+            textY +
+            (textH - totalTextHeight) / 2 +
             lineHeight / 2;
 
         for (const line of lines) {
             ctx.fillText(
                 line,
-                textAreaX + textPaddingX,
-                textY
+                textX + textW / 2,
+                currentY
             );
 
-            textY += lineHeight;
+            currentY += lineHeight;
         }
 
+        ctx.restore();
+
         // ----------------------------------------
-        // 7.7 - MOSTRAR RESULTADO
+        // 7.6 - MOSTRAR RESULTADO
         // ----------------------------------------
 
         resultCanvas.width = targetWidth;
@@ -445,7 +450,7 @@ async function processImage(userImg) {
             `Você tirou: ${selectedCell.name}!`;
 
         // ----------------------------------------
-        // 7.8 - GERAR IMAGEM FINAL
+        // 7.7 - GERAR IMAGEM FINAL
         // ----------------------------------------
 
         const blob = await new Promise((resolve, reject) => {
