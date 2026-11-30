@@ -1,37 +1,39 @@
 // Configurações do Projeto
+const MOLDURA_BASE = 'img/moldura-base.png'; // Caminho da moldura fixa
+
 const CELLS = [
     { 
         id: 'neutrofilo', 
         name: 'Neutrófilo', 
-        imgPath: 'img/neutrofilo.jpeg', 
+        imgPath: 'img/neutrofilo.png', // Imagem da célula (PNG com fundo removido)
         color: '#f8bbd0',
         phrase: "Estou na linha de frente da sua defesa! Combato bactérias para proteger seu organismo."
     },
     { 
         id: 'eosinofilo', 
         name: 'Eosinófilo', 
-        imgPath: 'img/eosinofilo.jpeg', 
+        imgPath: 'img/eosinofilo.png',
         color: '#ffcc80',
         phrase: "Tem parasitas por aí? Pode contar comigo! Também participo das reações alérgicas."
     },
     { 
         id: 'basofilo', 
         name: 'Basófilo', 
-        imgPath: 'img/basofilo.jpeg', 
+        imgPath: 'img/basofilo.png',
         color: '#d1c4e9',
         phrase: "Começou a alergia? Eu participo dessa reação liberando histamina!"
     },
     { 
         id: 'linfocito', 
         name: 'Linfócito', 
-        imgPath: 'img/linfocito.jpeg', 
+        imgPath: 'img/linfocito.png',
         color: '#b3e5fc',
         phrase: "Eu reconheço ameaças e ajudo seu organismo a construir uma defesa específica!"
     },
     { 
         id: 'celula-nk', 
         name: 'Célula NK', 
-        imgPath: 'img/celula-nk.jpeg', 
+        imgPath: 'img/celula-nk.png',
         color: '#c8e6c9',
         phrase: "Encontrei uma célula infectada ou tumoral? Eu posso destruí-la!"
     }
@@ -55,7 +57,7 @@ const hiddenCanvas = document.getElementById('hidden-canvas');
 
 // Variáveis de Estado
 let stream = null;
-let facingMode = 'user'; // 'user' para frontal, 'environment' para traseira
+let facingMode = 'user';
 let selectedCell = null;
 let finalImageBlob = null;
 
@@ -79,10 +81,8 @@ async function startCamera() {
         stream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = stream;
         
-        // Espelhar vídeo apenas se for câmera frontal
         video.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
 
-        // Mudar telas
         screens.loading.classList.remove('active');
         screens.result.classList.remove('active');
         screens.camera.classList.add('active');
@@ -137,12 +137,10 @@ function capturePhoto() {
     const randomIndex = Math.floor(Math.random() * CELLS.length);
     selectedCell = CELLS[randomIndex];
 
-    // 2. Preparar Canvas Oculto para resolução real da câmera
+    // 2. Preparar Canvas
     const videoWidth = video.videoWidth;
     const videoHeight = video.videoHeight;
     
-    // Definir tamanho do canvas para processamento (padrão 1080x1920 retrato, ou baseado no vídeo)
-    // Para garantir que a moldura encaixe, usaremos proporção 9:16
     const targetWidth = 1080;
     const targetHeight = 1920; 
     
@@ -150,14 +148,13 @@ function capturePhoto() {
     hiddenCanvas.height = targetHeight;
     const ctx = hiddenCanvas.getContext('2d');
 
-    // Desenhar o vídeo no canvas (corrigindo espelhamento se necessário)
+    // Desenhar o vídeo no canvas (com correção de espelhamento)
     ctx.save();
     if (facingMode === 'user') {
         ctx.translate(targetWidth, 0);
         ctx.scale(-1, 1);
     }
     
-    // Calcular recorte (crop) para preencher o canvas 9:16 sem distorcer
     const videoAspect = videoWidth / videoHeight;
     const canvasAspect = targetWidth / targetHeight;
     
@@ -167,11 +164,9 @@ function capturePhoto() {
     let offsetY = 0;
 
     if (videoAspect > canvasAspect) {
-        // Vídeo mais largo que o canvas
         drawWidth = videoHeight * canvasAspect;
         offsetX = (videoWidth - drawWidth) / 2;
     } else {
-        // Vídeo mais alto que o canvas
         drawHeight = videoWidth / canvasAspect;
         offsetY = (videoHeight - drawHeight) / 2;
     }
@@ -179,18 +174,37 @@ function capturePhoto() {
     ctx.drawImage(video, offsetX, offsetY, drawWidth, drawHeight, 0, 0, targetWidth, targetHeight);
     ctx.restore();
 
-    // 3. Carregar a Moldura PNG e aplicar
-    const frameImg = new Image();
-    frameImg.src = selectedCell.imgPath;
-    
-    frameImg.onload = () => {
-        // Desenhar a moldura por cima (ela deve ter o mesmo tamanho 1080x1920)
-        ctx.drawImage(frameImg, 0, 0, targetWidth, targetHeight);
+    // 3. Carregar as 3 imagens necessárias: célula, moldura base
+    const cellImg = new Image();
+    cellImg.src = selectedCell.imgPath;
 
-        // Desenhar o Post-it com a frase (Fallback caso a moldura não tenha)
-        // Caso a moldura já venha com o post-it, esta parte pode ser comentada.
-        // Como o pedido exige um post-it, vamos desenhá-lo dinamicamente para garantir.
+    const frameImg = new Image();
+    frameImg.src = MOLDURA_BASE;
+
+    // Usar Promise.all para garantir que ambas carreguem antes de desenhar
+    Promise.all([
+        new Promise((resolve, reject) => {
+            cellImg.onload = resolve;
+            cellImg.onerror = () => reject(new Error("Erro ao carregar imagem da célula: " + selectedCell.imgPath));
+        }),
+        new Promise((resolve, reject) => {
+            frameImg.onload = resolve;
+            frameImg.onerror = () => reject(new Error("Erro ao carregar moldura base: " + MOLDURA_BASE));
+        })
+    ]).then(() => {
+        // Desenhar a imagem da célula no canto superior esquerdo
+        // Ajuste o tamanho e posição conforme o design da sua moldura base
+        const cellSize = targetWidth * 0.25; // 25% da largura
+        const cellX = targetWidth * 0.05; // Margem esquerda
+        const cellY = targetHeight * 0.05; // Margem superior
+        
+        ctx.drawImage(cellImg, cellX, cellY, cellSize, cellSize);
+
+        // Desenhar o Post-it com a frase
         drawPostIt(ctx, targetWidth, targetHeight, selectedCell);
+
+        // Desenhar a moldura base por cima (para que as bordas fiquem visíveis)
+        ctx.drawImage(frameImg, 0, 0, targetWidth, targetHeight);
 
         // 4. Finalizar e mostrar na tela de resultado
         resultCanvas.width = targetWidth;
@@ -200,23 +214,19 @@ function capturePhoto() {
 
         document.getElementById('result-title').innerText = `Você tirou: ${selectedCell.name}!`;
         
-        // Gerar Blob para download/compartilhamento
         hiddenCanvas.toBlob((blob) => {
             finalImageBlob = blob;
         }, 'image/jpeg', 0.95);
 
-        // Trocar telas
         screens.camera.classList.remove('active');
         screens.result.classList.add('active');
-    };
-    
-    frameImg.onerror = () => {
-        console.error("Erro ao carregar a moldura:", selectedCell.imgPath);
-        alert("Erro ao carregar a imagem da célula. Verifique se os arquivos PNG estão na pasta 'img'.");
-    };
+    }).catch((error) => {
+        console.error(error);
+        alert(error.message);
+    });
 }
 
-// Função para desenhar o post-it caso a moldura não o contenha
+// Função para desenhar o post-it
 function drawPostIt(ctx, w, h, cell) {
     const padding = w * 0.05;
     const noteW = w * 0.45;
@@ -231,7 +241,7 @@ function drawPostIt(ctx, w, h, cell) {
     ctx.shadowOffsetY = 5;
 
     // Fundo do Post-it
-    ctx.fillStyle = '#fff9c4'; // Amarelo claro
+    ctx.fillStyle = '#fff9c4';
     drawRoundedRect(ctx, x, y, noteW, noteH, 10);
     ctx.fill();
     
@@ -239,7 +249,7 @@ function drawPostIt(ctx, w, h, cell) {
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.fillRect(x + noteW/2 - 30, y - 10, 60, 20);
 
-    // Resetar sombra para o texto
+    // Resetar sombra
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
     ctx.shadowOffsetX = 0;
@@ -254,7 +264,7 @@ function drawPostIt(ctx, w, h, cell) {
     wrapText(ctx, cell.phrase, x + 15, y + 15, noteW - 30, w * 0.035);
 }
 
-// --- 3. AÇÕES DE RESULTADO (SALVAR E COMPARTILHAR) ---
+// --- 3. AÇÕES DE RESULTADO ---
 
 function saveImage() {
     if (!finalImageBlob) return;
@@ -297,7 +307,6 @@ captureBtn.addEventListener('click', capturePhoto);
 retakeBtn.addEventListener('click', () => {
     screens.result.classList.remove('active');
     screens.camera.classList.add('active');
-    // O stream da câmera continua ativo, não precisa reiniciar
 });
 saveBtn.addEventListener('click', saveImage);
 shareBtn.addEventListener('click', shareImage);
