@@ -323,8 +323,8 @@ async function processImage(userImg) {
         const cellX = areaX + areaW * 0.07;
         const cellY = areaY + areaH * 0.04;
 
-        const cellMaxW = areaW * 0.88;
-        const cellMaxH = areaH * 0.55;
+        const cellMaxW = areaW * 0.90;
+        const cellMaxH = areaH * 0.57;
 
         drawCellImage(
             ctx,
@@ -360,13 +360,18 @@ async function processImage(userImg) {
         ctx.fillStyle = '#333333';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        const centerX = textX + textW / 2;
+const centerY = textY + textH / 2;
+
+ctx.translate(centerX, centerY);
+ctx.rotate(-0.02);
 
         let fontSize = areaH * 0.105;
         let lineHeight;
         let lines;
 
         do {
-            ctx.font = `bold ${fontSize}px Arial`;
+            ctx.font = `bold ${fontSize}px Times New Roman`;
             lineHeight = fontSize * 1.12;
 
             lines = getLines(
@@ -377,14 +382,14 @@ async function processImage(userImg) {
 
             if (
                 lines.length * lineHeight <= textH ||
-                fontSize <= 8
+                fontSize <= 7
             ) {
                 break;
             }
 
             fontSize -= 0.5;
 
-        } while (fontSize >= 8);
+        } while (fontSize >= 7);
 
         const totalTextHeight = lines.length * lineHeight;
 
