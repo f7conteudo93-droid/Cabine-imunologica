@@ -340,7 +340,7 @@ async function processImage(userImg) {
         const textX = areaX + areaW * 0.05;
         const textY = areaY + areaH * 0.28;
 
-        const textW = areaW * 0.80;
+        const textW = areaW * 0.90;
         const textH = areaH * 0.58;
 
         const textPadding = textW * 0.025;
@@ -384,14 +384,14 @@ async function processImage(userImg) {
 
             if (
                 lines.length * lineHeight <= textH ||
-                fontSize <= 8
+                fontSize <= 7
             ) {
                 break;
             }
 
             fontSize -= 0.5;
 
-        } while (fontSize >= 8);
+        } while (fontSize >= 7);
 
         const totalTextHeight = lines.length * lineHeight;
 
