@@ -113,6 +113,7 @@ function loadImageFromFile(file) {
             const img = new Image();
 
             img.onload = () => resolve(img);
+
             img.onerror = () => reject(
                 new Error('Erro ao carregar imagem do arquivo.')
             );
@@ -137,6 +138,7 @@ function loadImage(path) {
         const img = new Image();
 
         img.onload = () => resolve(img);
+
         img.onerror = () => reject(
             new Error('Erro ao carregar imagem: ' + path)
         );
@@ -207,7 +209,9 @@ function getLines(ctx, text, maxWidth) {
         }
     }
 
-    if (line) lines.push(line);
+    if (line) {
+        lines.push(line);
+    }
 
     return lines;
 }
@@ -261,17 +265,20 @@ function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
 
 async function processImage(userImg) {
     try {
+        // Sortear uma célula
         const randomIndex = Math.floor(
             Math.random() * CELLS.length
         );
 
         selectedCell = CELLS[randomIndex];
 
+        // Carregar moldura e célula
         const [frameImg, cellImg] = await Promise.all([
             loadImage(MOLDURA_BASE),
             loadImage(selectedCell.imgPath)
         ]);
 
+        // Manter dimensões originais da moldura
         const targetWidth = frameImg.naturalWidth;
         const targetHeight = frameImg.naturalHeight;
 
@@ -288,7 +295,10 @@ async function processImage(userImg) {
             throw new Error('Não foi possível preparar a imagem.');
         }
 
-        // FOTO
+        // ----------------------------------------
+        // 7.1 - DESENHAR A FOTO
+        // ----------------------------------------
+
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, targetWidth, targetHeight);
 
@@ -299,7 +309,10 @@ async function processImage(userImg) {
             targetHeight
         );
 
-        // MOLDURA
+        // ----------------------------------------
+        // 7.2 - DESENHAR A MOLDURA
+        // ----------------------------------------
+
         ctx.drawImage(
             frameImg,
             0,
@@ -308,9 +321,9 @@ async function processImage(userImg) {
             targetHeight
         );
 
-        // ========================================
-        // POST-IT: POSICIONAMENTO DOS ELEMENTOS
-        // ========================================
+        // ----------------------------------------
+        // 7.3 - ORGANIZAÇÃO DO POST-IT
+        // ----------------------------------------
 
         // Área de referência do post-it
         const areaX = targetWidth * 0.65;
@@ -318,12 +331,40 @@ async function processImage(userImg) {
         const areaW = targetWidth * 0.30;
         const areaH = targetHeight * 0.22;
 
-        // CÉLULA: MAIOR E NO CANTO SUPERIOR ESQUERDO
-        const cellX = areaX + areaW * 0.08;
-        const cellY = areaY + areaH * 0.10;
+        // ----------------------------------------
+        // 7.4 - NOME DA CÉLULA
+        // ----------------------------------------
 
-        const cellMaxW = areaW * 0.62;
-        const cellMaxH = areaH * 0.43;
+        const nameX = areaX + areaW * 0.05;
+        const nameY = areaY + areaH * 0.08;
+        const nameW = areaW * 0.38;
+
+        ctx.save();
+
+        ctx.fillStyle = '#555555';
+        ctx.font = `bold ${areaH * 0.065}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.fillText(
+            selectedCell.name,
+            nameX + nameW / 2,
+            nameY,
+            nameW
+        );
+
+        ctx.restore();
+
+        // ----------------------------------------
+        // 7.5 - IMAGEM DA CÉLULA
+        // ----------------------------------------
+
+        // Imagem maior na lateral esquerda
+        const cellX = areaX + areaW * 0.05;
+        const cellY = areaY + areaH * 0.17;
+
+        const cellMaxW = areaW * 0.36;
+        const cellMaxH = areaH * 0.49;
 
         drawCellImage(
             ctx,
@@ -334,69 +375,151 @@ async function processImage(userImg) {
             cellMaxH
         );
 
-        // FRASE: ABAIXO DA CÉLULA
-        // Largura reduzida para não entrar na área do microscópio
-        const textX = areaX + areaW * 0.08;
-        const textY = areaY + areaH * 0.57;
+        // ----------------------------------------
+        // 7.6 - FRASE AO LADO E ABAIXO DA CÉLULA
+        // ----------------------------------------
 
-        const textW = areaW * 0.68;
-        const textH = areaH * 0.34;
+        // Área à direita da imagem
+        // Mantém distância da região do microscópio
+        const rightX = areaX + areaW * 0.44;
+        const rightY = areaY + areaH * 0.23;
+        const rightW = areaW * 0.29;
+        const rightH = areaH * 0.44;
 
-        const textPadding = textW * 0.025;
-        const maxTextWidth = textW - textPadding * 2;
+        // Área abaixo da imagem
+        // Também não avança até o microscópio
+        const bottomX = areaX + areaW * 0.06;
+        const bottomY = areaY + areaH * 0.70;
+        const bottomW = areaW * 0.69;
+        const bottomH = areaH * 0.25;
 
         ctx.save();
 
-        ctx.beginPath();
-        ctx.rect(
-            textX,
-            textY,
-            textW,
-            textH
-        );
-        ctx.clip();
-
         ctx.fillStyle = '#333333';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
 
-        let fontSize = areaH * 0.085;
+        // Ajustar tamanho da fonte até a frase caber
+        let fontSize = areaH * 0.065;
         let lineHeight;
-        let lines;
+        let rightLines;
+        let bottomLines;
 
-        do {
-            ctx.font = `bold ${fontSize}px Arial`;
-            lineHeight = fontSize * 1.15;
+        function calculateTextLayout(size) {
+            ctx.font = `bold ${size}px Arial`;
 
-            lines = getLines(
+            const heightPerLine = size * 1.16;
+
+            const firstLines = getLines(
                 ctx,
                 selectedCell.phrase,
-                maxTextWidth
+                rightW
             );
 
-            if (
-                lines.length * lineHeight <= textH ||
-                fontSize <= 11
-            ) {
+            // Distribuir palavras primeiro na área lateral
+            // e depois continuar na área inferior
+            const words = selectedCell.phrase.split(' ');
+            const firstAreaLines = [];
+            const secondAreaLines = [];
+
+            let wordIndex = 0;
+
+            for (let i = 0; i < firstLines.length; i++) {
+                firstAreaLines.push(firstLines[i]);
+                wordIndex += firstLines[i].split(' ').length;
+
+                if (
+                    (i + 1) * heightPerLine > rightH
+                ) {
+                    firstAreaLines.pop();
+                    wordIndex -= firstLines[i].split(' ').length;
+                    break;
+                }
+            }
+
+            let currentLine = '';
+
+            while (wordIndex < words.length) {
+                const word = words[wordIndex];
+                const testLine = currentLine
+                    ? currentLine + ' ' + word
+                    : word;
+
+                if (
+                    ctx.measureText(testLine).width > bottomW &&
+                    currentLine !== ''
+                ) {
+                    secondAreaLines.push(currentLine);
+                    currentLine = word;
+                } else {
+                    currentLine = testLine;
+                }
+
+                wordIndex++;
+
+                if (
+                    (secondAreaLines.length + 1) * heightPerLine > bottomH
+                ) {
+                    return {
+                        fits: false,
+                        firstAreaLines,
+                        secondAreaLines
+                    };
+                }
+            }
+
+            if (currentLine) {
+                secondAreaLines.push(currentLine);
+            }
+
+            return {
+                fits:
+                    secondAreaLines.length * heightPerLine <= bottomH,
+                firstAreaLines,
+                secondAreaLines
+            };
+        }
+
+        let layout;
+
+        do {
+            lineHeight = fontSize * 1.16;
+            layout = calculateTextLayout(fontSize);
+
+            if (layout.fits || fontSize <= 10) {
                 break;
             }
 
             fontSize -= 0.5;
 
-        } while (fontSize >= 11);
+        } while (fontSize >= 10);
 
-        const totalTextHeight = lines.length * lineHeight;
+        ctx.font = `bold ${fontSize}px Arial`;
+        lineHeight = fontSize * 1.16;
 
-        let currentY =
-            textY +
-            (textH - totalTextHeight) / 2 +
-            lineHeight / 2;
+        // Escrever primeira parte à direita da célula
+        let currentY = rightY;
 
-        for (const line of lines) {
+        for (const line of layout.firstAreaLines) {
             ctx.fillText(
                 line,
-                textX + textW / 2,
-                currentY
+                rightX,
+                currentY,
+                rightW
+            );
+
+            currentY += lineHeight;
+        }
+
+        // Continuar a frase abaixo da célula
+        currentY = bottomY;
+
+        for (const line of layout.secondAreaLines) {
+            ctx.fillText(
+                line,
+                bottomX,
+                currentY,
+                bottomW
             );
 
             currentY += lineHeight;
@@ -404,9 +527,9 @@ async function processImage(userImg) {
 
         ctx.restore();
 
-        // ========================================
-        // 7.6 - MOSTRAR RESULTADO
-        // ========================================
+        // ----------------------------------------
+        // 7.7 - MOSTRAR RESULTADO
+        // ----------------------------------------
 
         resultCanvas.width = targetWidth;
         resultCanvas.height = targetHeight;
@@ -417,14 +540,18 @@ async function processImage(userImg) {
             throw new Error('Não foi possível exibir o resultado.');
         }
 
-        resultCtx.drawImage(hiddenCanvas, 0, 0);
+        resultCtx.drawImage(
+            hiddenCanvas,
+            0,
+            0
+        );
 
         document.getElementById('result-title').innerText =
             `Você tirou: ${selectedCell.name}!`;
 
-        // ========================================
-        // 7.7 - GERAR IMAGEM FINAL
-        // ========================================
+        // ----------------------------------------
+        // 7.8 - GERAR IMAGEM FINAL
+        // ----------------------------------------
 
         const blob = await new Promise((resolve, reject) => {
             hiddenCanvas.toBlob((result) => {
@@ -459,6 +586,7 @@ async function processImage(userImg) {
         console.error('Erro no processamento:', error);
 
         finalImageBlob = null;
+
         setActionButtonsState(false);
 
         alert(
@@ -475,6 +603,7 @@ function saveImage() {
     if (!finalImageBlob) return;
 
     const url = URL.createObjectURL(finalImageBlob);
+
     const a = document.createElement('a');
 
     a.href = url;
@@ -545,6 +674,7 @@ retakeBtn.addEventListener('click', () => {
 });
 
 saveBtn.addEventListener('click', saveImage);
+
 shareBtn.addEventListener('click', shareImage);
 
 // ============================================
