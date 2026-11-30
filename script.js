@@ -1,312 +1,579 @@
-// Configurações do Projeto
-const MOLDURA_BASE = 'img/moldura-base.png'; // Caminho da moldura fixa
+
+// ============================================
+// CONFIGURAÇÕES DO PROJETO
+// ============================================
+
+const MOLDURA_BASE = 'img/moldura-base.png';
 
 const CELLS = [
-    { 
-        id: 'neutrofilo', 
-        name: 'Neutrófilo', 
-        imgPath: 'img/neutrofilo.png', // Imagem da célula (PNG com fundo removido)
-        color: '#f8bbd0',
+    {
+        id: 'neutrofilo',
+        name: 'Neutrófilo',
+        imgPath: 'img/neutrofilo.png',
         phrase: "Estou na linha de frente da sua defesa! Combato bactérias para proteger seu organismo."
     },
-    { 
-        id: 'eosinofilo', 
-        name: 'Eosinófilo', 
+    {
+        id: 'eosinofilo',
+        name: 'Eosinófilo',
         imgPath: 'img/eosinofilo.png',
-        color: '#ffcc80',
         phrase: "Tem parasitas por aí? Pode contar comigo! Também participo das reações alérgicas."
     },
-    { 
-        id: 'basofilo', 
-        name: 'Basófilo', 
+    {
+        id: 'basofilo',
+        name: 'Basófilo',
         imgPath: 'img/basofilo.png',
-        color: '#d1c4e9',
         phrase: "Começou a alergia? Eu participo dessa reação liberando histamina!"
     },
-    { 
-        id: 'linfocito', 
-        name: 'Linfócito', 
+    {
+        id: 'linfocito',
+        name: 'Linfócito',
         imgPath: 'img/linfocito.png',
-        color: '#b3e5fc',
         phrase: "Eu reconheço ameaças e ajudo seu organismo a construir uma defesa específica!"
     },
-    { 
-        id: 'celula-nk', 
-        name: 'Célula NK', 
+    {
+        id: 'celula-nk',
+        name: 'Célula NK',
         imgPath: 'img/celula-nk.png',
-        color: '#c8e6c9',
         phrase: "Encontrei uma célula infectada ou tumoral? Eu posso destruí-la!"
     }
 ];
 
-// Elementos do DOM
+// ============================================
+// ELEMENTOS DO DOM
+// ============================================
+
 const screens = {
     loading: document.getElementById('loading-screen'),
-    camera: document.getElementById('camera-screen'),
     result: document.getElementById('result-screen')
 };
+
 const startBtn = document.getElementById('start-btn');
-const video = document.getElementById('video');
-const captureBtn = document.getElementById('capture-btn');
-const switchBtn = document.getElementById('switch-camera');
 const retakeBtn = document.getElementById('retake-btn');
 const saveBtn = document.getElementById('save-btn');
 const shareBtn = document.getElementById('share-btn');
+
 const resultCanvas = document.getElementById('result-canvas');
 const hiddenCanvas = document.getElementById('hidden-canvas');
+const cameraInput = document.getElementById('camera-input');
 
-// Variáveis de Estado
-let stream = null;
-let facingMode = 'user';
+// ============================================
+// VARIÁVEIS DE ESTADO
+// ============================================
+
 let selectedCell = null;
 let finalImageBlob = null;
 
-// --- 1. INICIALIZAÇÃO E CÂMERA ---
+// ============================================
+// 1. ACIONAR A CÂMERA NATIVA
+// ============================================
 
-async function startCamera() {
-    if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-    }
+function openNativeCamera() {
+    cameraInput.click();
+}
+
+cameraInput.addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    setActionButtonsState(false);
+    finalImageBlob = null;
 
     try {
-        const constraints = {
-            video: { 
-                facingMode: facingMode,
-                width: { ideal: 1080 },
-                height: { ideal: 1920 }
-            },
-            audio: false
-        };
-        
-        stream = await navigator.mediaDevices.getUserMedia(constraints);
-        video.srcObject = stream;
-        
-        video.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+        let bitmap;
 
-        screens.loading.classList.remove('active');
-        screens.result.classList.remove('active');
-        screens.camera.classList.add('active');
+        if ('createImageBitmap' in window) {
+            try {
+                bitmap = await createImageBitmap(file, {
+                    imageOrientation: 'from-image'
+                });
+            } catch (error) {
+                bitmap = await loadImageFromFile(file);
+            }
+        } else {
+            bitmap = await loadImageFromFile(file);
+        }
+
+        await processImage(bitmap);
 
     } catch (error) {
-        console.error("Erro ao acessar a câmera:", error);
-        alert("Não foi possível acessar a câmera. Verifique as permissões do seu navegador e se está acessando via HTTPS.");
+        console.error('Erro ao carregar imagem:', error);
+        alert('Não foi possível carregar a imagem. Tente novamente.');
+
+    } finally {
+        cameraInput.value = '';
     }
+});
+
+function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = (event) => {
+            const img = new Image();
+
+            img.onload = () => resolve(img);
+
+            img.onerror = () => reject(
+                new Error('Erro ao carregar imagem do arquivo.')
+            );
+
+            img.src = event.target.result;
+        };
+
+        reader.onerror = () => reject(
+            new Error('Erro ao ler arquivo.')
+        );
+
+        reader.readAsDataURL(file);
+    });
 }
 
-function switchCamera() {
-    facingMode = facingMode === 'user' ? 'environment' : 'user';
-    startCamera();
+// ============================================
+// 2. CARREGAR IMAGENS DO PROJETO
+// ============================================
+
+function loadImage(path) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+
+        img.onload = () => resolve(img);
+
+        img.onerror = () => reject(
+            new Error('Erro ao carregar imagem: ' + path)
+        );
+
+        img.src = path;
+    });
 }
 
-// --- 2. SORTEIO E CAPTURA ---
+// ============================================
+// 3. AJUSTAR FOTO SEM DEFORMAR
+// ============================================
 
-function drawRoundedRect(ctx, x, y, width, height, radius) {
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + width - radius, y);
-    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-    ctx.lineTo(x + width, y + height - radius);
-    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    ctx.lineTo(x + radius, y + height);
-    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-    ctx.lineTo(x, y + radius);
-    ctx.quadraticCurveTo(x, y, x + radius, y);
-    ctx.closePath();
+function drawImageCover(ctx, img, width, height) {
+    const sourceWidth = img.width || img.naturalWidth;
+    const sourceHeight = img.height || img.naturalHeight;
+
+    const sourceAspect = sourceWidth / sourceHeight;
+    const targetAspect = width / height;
+
+    let cropX = 0;
+    let cropY = 0;
+    let cropWidth = sourceWidth;
+    let cropHeight = sourceHeight;
+
+    if (sourceAspect > targetAspect) {
+        cropWidth = sourceHeight * targetAspect;
+        cropX = (sourceWidth - cropWidth) / 2;
+    } else {
+        cropHeight = sourceWidth / targetAspect;
+        cropY = (sourceHeight - cropHeight) / 2;
+    }
+
+    ctx.drawImage(
+        img,
+        cropX,
+        cropY,
+        cropWidth,
+        cropHeight,
+        0,
+        0,
+        width,
+        height
+    );
 }
 
-function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+// ============================================
+// 4. QUEBRAR TEXTO EM LINHAS
+// ============================================
+
+function getLines(ctx, text, maxWidth) {
     const words = text.split(' ');
+    const lines = [];
     let line = '';
-    for(let n = 0; n < words.length; n++) {
-        const testLine = line + words[n] + ' ';
-        const metrics = ctx.measureText(testLine);
-        const testWidth = metrics.width;
-        if (testWidth > maxWidth && n > 0) {
-            ctx.fillText(line, x, y);
-            line = words[n] + ' ';
-            y += lineHeight;
+
+    for (const word of words) {
+        const testLine = line
+            ? line + ' ' + word
+            : word;
+
+        if (
+            ctx.measureText(testLine).width > maxWidth &&
+            line !== ''
+        ) {
+            lines.push(line);
+            line = word;
         } else {
             line = testLine;
         }
     }
-    ctx.fillText(line, x, y);
+
+    if (line) {
+        lines.push(line);
+    }
+
+    return lines;
 }
 
-function capturePhoto() {
-    // 1. Sorteio Aleatório
-    const randomIndex = Math.floor(Math.random() * CELLS.length);
-    selectedCell = CELLS[randomIndex];
+// ============================================
+// 5. CONTROLE DOS BOTÕES
+// ============================================
 
-    // 2. Preparar Canvas
-    const videoWidth = video.videoWidth;
-    const videoHeight = video.videoHeight;
-    
-    const targetWidth = 1080;
-    const targetHeight = 1920; 
-    
-    hiddenCanvas.width = targetWidth;
-    hiddenCanvas.height = targetHeight;
-    const ctx = hiddenCanvas.getContext('2d');
+function setActionButtonsState(enabled) {
+    saveBtn.disabled = !enabled;
+    shareBtn.disabled = !enabled;
 
-    // Desenhar o vídeo no canvas (com correção de espelhamento)
-    ctx.save();
-    if (facingMode === 'user') {
-        ctx.translate(targetWidth, 0);
-        ctx.scale(-1, 1);
-    }
-    
-    const videoAspect = videoWidth / videoHeight;
-    const canvasAspect = targetWidth / targetHeight;
-    
-    let drawWidth = videoWidth;
-    let drawHeight = videoHeight;
-    let offsetX = 0;
-    let offsetY = 0;
+    saveBtn.style.opacity = enabled ? '1' : '0.5';
+    shareBtn.style.opacity = enabled ? '1' : '0.5';
 
-    if (videoAspect > canvasAspect) {
-        drawWidth = videoHeight * canvasAspect;
-        offsetX = (videoWidth - drawWidth) / 2;
-    } else {
-        drawHeight = videoWidth / canvasAspect;
-        offsetY = (videoHeight - drawHeight) / 2;
-    }
+    saveBtn.style.pointerEvents = enabled ? 'auto' : 'none';
+    shareBtn.style.pointerEvents = enabled ? 'auto' : 'none';
+}
 
-    ctx.drawImage(video, offsetX, offsetY, drawWidth, drawHeight, 0, 0, targetWidth, targetHeight);
-    ctx.restore();
+// ============================================
+// 6. DESENHAR A CÉLULA SEM DEFORMAR
+// ============================================
 
-    // 3. Carregar as 3 imagens necessárias: célula, moldura base
-    const cellImg = new Image();
-    cellImg.src = selectedCell.imgPath;
+function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
+    const imgWidth = img.naturalWidth || img.width;
+    const imgHeight = img.naturalHeight || img.height;
 
-    const frameImg = new Image();
-    frameImg.src = MOLDURA_BASE;
+    const scale = Math.min(
+        maxWidth / imgWidth,
+        maxHeight / imgHeight
+    );
 
-    // Usar Promise.all para garantir que ambas carreguem antes de desenhar
-    Promise.all([
-        new Promise((resolve, reject) => {
-            cellImg.onload = resolve;
-            cellImg.onerror = () => reject(new Error("Erro ao carregar imagem da célula: " + selectedCell.imgPath));
-        }),
-        new Promise((resolve, reject) => {
-            frameImg.onload = resolve;
-            frameImg.onerror = () => reject(new Error("Erro ao carregar moldura base: " + MOLDURA_BASE));
-        })
-    ]).then(() => {
-        // Desenhar a imagem da célula no canto superior esquerdo
-        // Ajuste o tamanho e posição conforme o design da sua moldura base
-        const cellSize = targetWidth * 0.25; // 25% da largura
-        const cellX = targetWidth * 0.05; // Margem esquerda
-        const cellY = targetHeight * 0.05; // Margem superior
-        
-        ctx.drawImage(cellImg, cellX, cellY, cellSize, cellSize);
+    const drawWidth = imgWidth * scale;
+    const drawHeight = imgHeight * scale;
 
-        // Desenhar o Post-it com a frase
-        drawPostIt(ctx, targetWidth, targetHeight, selectedCell);
+    const drawX = x + (maxWidth - drawWidth) / 2;
+    const drawY = y + (maxHeight - drawHeight) / 2;
 
-        // Desenhar a moldura base por cima (para que as bordas fiquem visíveis)
-        ctx.drawImage(frameImg, 0, 0, targetWidth, targetHeight);
+    ctx.drawImage(
+        img,
+        drawX,
+        drawY,
+        drawWidth,
+        drawHeight
+    );
+}
 
-        // 4. Finalizar e mostrar na tela de resultado
+// ============================================
+// 7. PROCESSAMENTO E COMPOSIÇÃO DA IMAGEM
+// ============================================
+
+async function processImage(userImg) {
+    try {
+        // Selecionar uma célula aleatoriamente
+        const randomIndex = Math.floor(
+            Math.random() * CELLS.length
+        );
+
+        selectedCell = CELLS[randomIndex];
+
+        // Carregar moldura e célula
+        const [frameImg, cellImg] = await Promise.all([
+            loadImage(MOLDURA_BASE),
+            loadImage(selectedCell.imgPath)
+        ]);
+
+        // Usar as dimensões originais da moldura
+        const targetWidth = frameImg.naturalWidth;
+        const targetHeight = frameImg.naturalHeight;
+
+        if (!targetWidth || !targetHeight) {
+            throw new Error('Não foi possível identificar o tamanho da moldura.');
+        }
+
+        hiddenCanvas.width = targetWidth;
+        hiddenCanvas.height = targetHeight;
+
+        const ctx = hiddenCanvas.getContext('2d');
+
+        if (!ctx) {
+            throw new Error('Não foi possível preparar a imagem.');
+        }
+
+        // ----------------------------------------
+        // 7.1 - DESENHAR A FOTO
+        // ----------------------------------------
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+
+        drawImageCover(
+            ctx,
+            userImg,
+            targetWidth,
+            targetHeight
+        );
+
+        // ----------------------------------------
+        // 7.2 - DESENHAR A MOLDURA
+        // ----------------------------------------
+
+        ctx.drawImage(
+            frameImg,
+            0,
+            0,
+            targetWidth,
+            targetHeight
+        );
+
+        // ----------------------------------------
+        // 7.3 - ÁREA DO POST-IT BRANCO
+        // ----------------------------------------
+
+        // Coordenadas proporcionais à moldura original
+        const areaX = targetWidth * 0.665;
+        const areaY = targetHeight * 0.755;
+        const areaW = targetWidth * 0.285;
+        const areaH = targetHeight * 0.175;
+
+        // ----------------------------------------
+        // 7.4 - DIVISÃO ENTRE CÉLULA E FRASE
+        // ----------------------------------------
+
+        // 32% para a imagem da célula
+        // 68% para a frase
+        const cellAreaW = areaW * 0.32;
+        const textAreaW = areaW * 0.68;
+
+        const cellPadding = cellAreaW * 0.08;
+
+        const cellX = areaX + cellPadding;
+        const cellY = areaY + areaH * 0.12;
+
+        const cellMaxW = cellAreaW - cellPadding * 2;
+        const cellMaxH = areaH * 0.76;
+
+        // ----------------------------------------
+        // 7.5 - DESENHAR A CÉLULA
+        // ----------------------------------------
+
+        drawCellImage(
+            ctx,
+            cellImg,
+            cellX,
+            cellY,
+            cellMaxW,
+            cellMaxH
+        );
+
+        // ----------------------------------------
+        // 7.6 - ESCREVER A FRASE
+        // ----------------------------------------
+
+        const textAreaX = areaX + cellAreaW;
+
+        const textPaddingX = textAreaW * 0.07;
+        const textPaddingY = areaH * 0.10;
+
+        const maxTextWidth = textAreaW - textPaddingX * 2;
+        const maxTextHeight = areaH - textPaddingY * 2;
+
+        ctx.fillStyle = '#333333';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        let fontSize = areaH * 0.13;
+        let lineHeight;
+        let lines;
+
+        // Diminuir a fonte até a frase caber
+        do {
+            ctx.font = `bold ${fontSize}px Arial`;
+
+            lineHeight = fontSize * 1.25;
+
+            lines = getLines(
+                ctx,
+                selectedCell.phrase,
+                maxTextWidth
+            );
+
+            if (
+                lines.length * lineHeight <= maxTextHeight ||
+                fontSize <= 12
+            ) {
+                break;
+            }
+
+            fontSize -= 1;
+
+        } while (fontSize >= 12);
+
+        // Centralizar o texto verticalmente
+        const totalTextHeight = lines.length * lineHeight;
+
+        let textY =
+            areaY +
+            (areaH - totalTextHeight) / 2 +
+            lineHeight / 2;
+
+        for (const line of lines) {
+            ctx.fillText(
+                line,
+                textAreaX + textPaddingX,
+                textY
+            );
+
+            textY += lineHeight;
+        }
+
+        // ----------------------------------------
+        // 7.7 - MOSTRAR RESULTADO
+        // ----------------------------------------
+
         resultCanvas.width = targetWidth;
         resultCanvas.height = targetHeight;
+
         const resultCtx = resultCanvas.getContext('2d');
-        resultCtx.drawImage(hiddenCanvas, 0, 0);
 
-        document.getElementById('result-title').innerText = `Você tirou: ${selectedCell.name}!`;
-        
-        hiddenCanvas.toBlob((blob) => {
-            finalImageBlob = blob;
-        }, 'image/jpeg', 0.95);
+        if (!resultCtx) {
+            throw new Error('Não foi possível exibir o resultado.');
+        }
 
-        screens.camera.classList.remove('active');
+        resultCtx.drawImage(
+            hiddenCanvas,
+            0,
+            0
+        );
+
+        document.getElementById('result-title').innerText =
+            `Você tirou: ${selectedCell.name}!`;
+
+        // ----------------------------------------
+        // 7.8 - GERAR IMAGEM FINAL
+        // ----------------------------------------
+
+        const blob = await new Promise((resolve, reject) => {
+            hiddenCanvas.toBlob((result) => {
+                if (result) {
+                    resolve(result);
+                    return;
+                }
+
+                hiddenCanvas.toBlob((result2) => {
+                    if (!result2) {
+                        reject(
+                            new Error('Não foi possível gerar a imagem final.')
+                        );
+                        return;
+                    }
+
+                    resolve(result2);
+
+                }, 'image/jpeg', 0.85);
+
+            }, 'image/jpeg', 0.95);
+        });
+
+        finalImageBlob = blob;
+
+        setActionButtonsState(true);
+
+        screens.loading.classList.remove('active');
         screens.result.classList.add('active');
-    }).catch((error) => {
-        console.error(error);
-        alert(error.message);
-    });
+
+    } catch (error) {
+        console.error('Erro no processamento:', error);
+
+        finalImageBlob = null;
+
+        setActionButtonsState(false);
+
+        alert(
+            error.message || 'Erro ao montar a imagem. Tente novamente.'
+        );
+    }
 }
 
-// Função para desenhar o post-it
-function drawPostIt(ctx, w, h, cell) {
-    const padding = w * 0.05;
-    const noteW = w * 0.45;
-    const noteH = h * 0.15;
-    const x = w - noteW - padding;
-    const y = h - noteH - padding;
-
-    // Sombra
-    ctx.shadowColor = 'rgba(0,0,0,0.3)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetX = 5;
-    ctx.shadowOffsetY = 5;
-
-    // Fundo do Post-it
-    ctx.fillStyle = '#fff9c4';
-    drawRoundedRect(ctx, x, y, noteW, noteH, 10);
-    ctx.fill();
-    
-    // Fita adesiva decorativa
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fillRect(x + noteW/2 - 30, y - 10, 60, 20);
-
-    // Resetar sombra
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 0;
-
-    // Texto
-    ctx.fillStyle = '#333';
-    ctx.font = `bold ${w * 0.025}px Arial`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    
-    wrapText(ctx, cell.phrase, x + 15, y + 15, noteW - 30, w * 0.035);
-}
-
-// --- 3. AÇÕES DE RESULTADO ---
+// ============================================
+// 8. SALVAR IMAGEM
+// ============================================
 
 function saveImage() {
     if (!finalImageBlob) return;
+
     const url = URL.createObjectURL(finalImageBlob);
+
     const a = document.createElement('a');
+
     a.href = url;
     a.download = `cabine-imunologia-${selectedCell.id}.jpg`;
+
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
 }
+
+// ============================================
+// 9. COMPARTILHAR IMAGEM
+// ============================================
 
 async function shareImage() {
     if (!finalImageBlob) return;
 
-    const file = new File([finalImageBlob], `cabine-imunologia.jpg`, { type: 'image/jpeg' });
+    const file = new File(
+        [finalImageBlob],
+        'cabine-imunologia.jpg',
+        { type: 'image/jpeg' }
+    );
 
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (
+        navigator.canShare &&
+        navigator.canShare({ files: [file] })
+    ) {
         try {
             await navigator.share({
                 files: [file],
                 title: 'Cabine Imunológica',
                 text: `Descobri que minha célula de defesa é o ${selectedCell.name}!`
             });
+
         } catch (error) {
-            console.error('Erro ao compartilhar:', error);
+            if (error.name !== 'AbortError') {
+                console.error('Erro ao compartilhar:', error);
+            }
         }
+
     } else {
-        alert("Seu dispositivo não suporta o compartilhamento direto. A imagem será salva na galeria.");
+        alert(
+            'Seu dispositivo não suporta o compartilhamento direto. A imagem será salva na galeria.'
+        );
+
         saveImage();
     }
 }
 
-// --- 4. EVENT LISTENERS ---
+// ============================================
+// 10. EVENT LISTENERS
+// ============================================
 
-startBtn.addEventListener('click', startCamera);
-switchBtn.addEventListener('click', switchCamera);
-captureBtn.addEventListener('click', capturePhoto);
+startBtn.addEventListener('click', openNativeCamera);
+
 retakeBtn.addEventListener('click', () => {
     screens.result.classList.remove('active');
-    screens.camera.classList.add('active');
+    screens.loading.classList.add('active');
+
+    setActionButtonsState(false);
+    finalImageBlob = null;
+
+    openNativeCamera();
 });
+
 saveBtn.addEventListener('click', saveImage);
+
 shareBtn.addEventListener('click', shareImage);
+
+// ============================================
+// 11. INICIALIZAÇÃO
+// ============================================
+
+setActionButtonsState(false);
