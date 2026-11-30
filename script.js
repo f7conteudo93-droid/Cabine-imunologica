@@ -341,7 +341,7 @@ async function processImage(userImg) {
         const textY = areaY + areaH * 0.45;
 
         const textW = areaW * 0.80;
-        const textH = areaH * 0.28;
+        const textH = areaH * 0.38;
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
