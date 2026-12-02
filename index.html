@@ -13,7 +13,11 @@
         <div id="loading-screen" class="screen active">
             <h1>Cabine Imunológica</h1>
             <p>Prepare-se para descobrir qual célula de defesa vai te acompanhar!</p>
-            <button id="start-btn">Iniciar Câmera</button>
+
+            <div class="start-buttons">
+                <button id="btn-camera" class="start-action-btn">📷 Tirar Foto</button>
+                <button id="btn-gallery" class="start-action-btn secondary">🖼️ Escolher da Galeria</button>
+            </div>
         </div>
 
         <!-- Tela de Resultado -->
@@ -30,8 +34,11 @@
         </div>
     </div>
 
-    <!-- Input oculto para acionar a câmera nativa -->
-<input type="file" id="camera-input" accept="image/*,dummy/allowAndroidCamera" style="display: none;">    <!-- Canvas Oculto para processamento -->
+    <!-- Inputs ocultos -->
+    <input type="file" id="camera-input" accept="image/*" capture="environment" style="display: none;">
+    <input type="file" id="gallery-input" accept="image/*" style="display: none;">
+
+    <!-- Canvas Oculto para processamento -->
     <canvas id="hidden-canvas" style="display: none;"></canvas>
 
     <script src="script.js"></script>
