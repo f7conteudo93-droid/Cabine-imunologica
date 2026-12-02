@@ -52,16 +52,13 @@ const screens = {
     result: document.getElementById('result-screen')
 };
 
-// Botões da tela inicial e de resultado
-const btnCamera = document.getElementById('btn-camera');
-const btnGallery = document.getElementById('btn-gallery');
+const startBtn = document.getElementById('start-btn');
 const retakeBtn = document.getElementById('retake-btn');
 const shareBtn = document.getElementById('share-btn');
 
 const resultCanvas = document.getElementById('result-canvas');
 const hiddenCanvas = document.getElementById('hidden-canvas');
 const cameraInput = document.getElementById('camera-input');
-const galleryInput = document.getElementById('gallery-input');
 
 // ============================================
 // VARIÁVEIS DE ESTADO
@@ -104,20 +101,15 @@ function preloadAssets() {
 }
 
 // ============================================
-// 1. ACIONAR CÂMERA / GALERIA
+// 1. ACIONAR A CÂMERA NATIVA
 // ============================================
 
-function openCamera() {
+function openNativeCamera() {
     cameraInput.value = '';
     cameraInput.click();
 }
 
-function openGallery() {
-    galleryInput.value = '';
-    galleryInput.click();
-}
-
-async function handleFileSelect(event) {
+cameraInput.addEventListener('change', async (event) => {
     const file = event.target.files[0];
 
     if (!file) return;
@@ -148,10 +140,7 @@ async function handleFileSelect(event) {
         console.error('Erro ao carregar imagem:', error);
         alert('Não foi possível carregar a imagem. Tente novamente.');
     }
-}
-
-cameraInput.addEventListener('change', handleFileSelect);
-galleryInput.addEventListener('change', handleFileSelect);
+});
 
 function loadImageFromFile(file) {
     return new Promise((resolve, reject) => {
@@ -416,7 +405,6 @@ async function processImage(userImg) {
         ctx.translate(centerX, centerY);
         ctx.rotate(-0.02);
 
-        // === CONFIGURAÇÕES DE FONTE E TAMANHO (como você arrumou) ===
         let fontSize = areaH * 0.105;
         let lineHeight;
         let lines;
@@ -588,8 +576,7 @@ async function shareImage() {
 // 9. EVENT LISTENERS
 // ============================================
 
-btnCamera.addEventListener('click', openCamera);
-btnGallery.addEventListener('click', openGallery);
+startBtn.addEventListener('click', openNativeCamera);
 
 retakeBtn.addEventListener('click', () => {
     screens.result.classList.remove('active');
@@ -597,6 +584,8 @@ retakeBtn.addEventListener('click', () => {
 
     setActionButtonsState(false);
     finalImageBlob = null;
+
+    openNativeCamera();
 });
 
 shareBtn.addEventListener('click', shareImage);
