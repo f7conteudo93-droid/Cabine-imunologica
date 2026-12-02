@@ -366,10 +366,10 @@ async function processImage(userImg) {
 
         // CÉLULA (parte superior)
       const cellX = areaX + areaW * 0.00;
-const cellY = areaY + areaH * 0.08;
+const cellY = areaY + areaH * 0.12;
 
 const cellMaxW = areaW * 1.15;
-const cellMaxH = areaH * 0.48;
+const cellMaxH = areaH * 0.40;
 
         drawCellImage(
             ctx,
@@ -382,9 +382,9 @@ const cellMaxH = areaH * 0.48;
 
         // FRASE (parte inferior, ajustada para não cortar)
        const textX = areaX + areaW * 0.02;
-const textY = areaY + areaH * 0.48;
+const textY = areaY + areaH * 0.53;
 const textW = areaW * 1.00;
-const textH = areaH * 0.50;
+const textH = areaH * 0.44;
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
 
@@ -410,7 +410,7 @@ const centerY = textY + textH / 2;
         ctx.rotate(-0.02);
 
         // Fonte Patrick Hand
-        let fontSize = areaH * 0.105;
+        let fontSize = areaH * 0.09;
         let lineHeight;
         let lines;
 
