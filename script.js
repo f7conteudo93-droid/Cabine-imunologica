@@ -359,7 +359,7 @@ async function processImage(userImg) {
         // POST-IT: POSICIONAMENTO DOS ELEMENTOS
         // ========================================
 
-        const areaX = targetWidth * 0.58;
+        const areaX = targetWidth * 0.54;
         const areaY = targetHeight * 0.58;
         const areaW = targetWidth * 0.36;
         const areaH = targetHeight * 0.24;
@@ -368,7 +368,7 @@ async function processImage(userImg) {
       const cellX = areaX + areaW * 0.00;
 const cellY = areaY + areaH * 0.08;
 
-const cellMaxW = areaW * 1.00;
+const cellMaxW = areaW * 1.15;
 const cellMaxH = areaH * 0.48;
 
         drawCellImage(
@@ -383,8 +383,8 @@ const cellMaxH = areaH * 0.48;
         // FRASE (parte inferior, ajustada para não cortar)
        const textX = areaX + areaW * 0.02;
 const textY = areaY + areaH * 0.48;
-const textW = areaW * 0.96;
-const textH = areaH * 0.45;
+const textW = areaW * 1.00;
+const textH = areaH * 0.50;
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
 
