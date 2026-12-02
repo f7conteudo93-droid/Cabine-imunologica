@@ -359,17 +359,16 @@ async function processImage(userImg) {
         // POST-IT: POSICIONAMENTO DOS ELEMENTOS
         // ========================================
 
-        const areaX = targetWidth * 0.54;
-        const areaY = targetHeight * 0.58;
-        const areaW = targetWidth * 0.36;
-        const areaH = targetHeight * 0.24;
+       const areaX = targetWidth * 0.56;
+        const areaY = targetHeight * 0.59;
+        const areaW = targetWidth * 0.38;
+        const areaH = targetHeight * 0.22;
 
         // CÉLULA (parte superior)
       const cellX = areaX + areaW * 0.00;
-const cellY = areaY + areaH * 0.12;
-
-const cellMaxW = areaW * 1.15;
-const cellMaxH = areaH * 0.40;
+const cellY = areaY + areaH * 0.10;
+const cellMaxW = areaW * 0.90;
+        const cellMaxH = areaH * 0.42; // Ocupa 42% da altura
 
         drawCellImage(
             ctx,
@@ -380,12 +379,14 @@ const cellMaxH = areaH * 0.40;
             cellMaxH
         );
 
-        // FRASE (parte inferior, ajustada para não cortar)
-       const textX = areaX + areaW * 0.02;
-const textY = areaY + areaH * 0.53;
-const textW = areaW * 1.00;
-const textH = areaH * 0.44;
-        const textPadding = textW * 0.025;
+        // FRASE (Fica logo abaixo da célula, preenchendo o resto)
+        const textX = areaX + areaW * 0.03;
+        const textY = areaY + areaH * 0.45; // Começa exatamente onde a célula termina
+
+        const textW = areaW * 0.94;
+        const textH = areaH * 0.52; // Ocupa o resto da altura do retângulo
+
+        const textPadding = textW * 0.02;
         const maxTextWidth = textW - textPadding * 2;
 
         ctx.save();
