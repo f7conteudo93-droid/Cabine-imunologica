@@ -361,7 +361,7 @@ async function processImage(userImg) {
 
         // CÉLULA (parte superior)
         const cellX = areaX + areaW * 0.05;
-        const cellY = areaY + areaH * 0.05;
+        const cellY = areaY + areaH * 0.10;
 
         const cellMaxW = areaW * 0.90;
         const cellMaxH = areaH * 0.45;
@@ -377,7 +377,7 @@ async function processImage(userImg) {
 
         // FRASE (parte inferior)
         const textX = areaX + areaW * 0.05;
-        const textY = areaY + areaH * 0.50;
+        const textY = areaY + areaH * 0.43;
 
         const textW = areaW * 0.90;
         const textH = areaH * 0.45;
