@@ -365,11 +365,11 @@ async function processImage(userImg) {
         const areaH = targetHeight * 0.24;
 
         // CÉLULA (parte superior)
-        const cellX = areaX + areaW * 0.05;
-        const cellY = areaY + areaH * 0.10; // Célula levemente mais alta
+      const cellX = areaX + areaW * 0.00;
+const cellY = areaY + areaH * 0.08;
 
-        const cellMaxW = areaW * 0.90;
-        const cellMaxH = areaH * 0.40;
+const cellMaxW = areaW * 1.00;
+const cellMaxH = areaH * 0.48;
 
         drawCellImage(
             ctx,
@@ -381,11 +381,10 @@ async function processImage(userImg) {
         );
 
         // FRASE (parte inferior, ajustada para não cortar)
-        const textX = areaX + areaW * 0.02;
-        const textY = areaY + areaH * 0.40; // Começa logo após a célula (0.40)
-        const textW = areaW * 0.96;
-        const textH = areaH * 0.55; // Vai até 0.95 (quase o fim do post-it)
-
+       const textX = areaX + areaW * 0.02;
+const textY = areaY + areaH * 0.48;
+const textW = areaW * 0.96;
+const textH = areaH * 0.45;
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
 
@@ -401,11 +400,11 @@ async function processImage(userImg) {
         ctx.clip();
 
         ctx.fillStyle = '#333333';
-        ctx.textAlign = 'center'; // Centralizado
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
 
-        const centerX = textX + textW / 2;
-        const centerY = textY + textH / 2;
+        const centerX = textX + textW * 0.04;
+const centerY = textY + textH / 2;
 
         ctx.translate(centerX, centerY);
         ctx.rotate(-0.02);
