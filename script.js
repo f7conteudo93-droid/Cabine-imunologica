@@ -93,11 +93,17 @@ function loadImage(path) {
     return promise;
 }
 
+// Pré-carrega imagens E a fonte do Google
 function preloadAssets() {
     loadImage(MOLDURA_BASE).catch(() => null);
     CELLS.forEach(cell => {
         loadImage(cell.imgPath).catch(() => null);
     });
+
+    // Força o navegador a baixar a fonte Patrick Hand
+    if (document.fonts) {
+        document.fonts.load('100px "Patrick Hand"').catch(() => null);
+    }
 }
 
 // ============================================
@@ -360,10 +366,10 @@ async function processImage(userImg) {
 
         // CÉLULA (parte superior)
         const cellX = areaX + areaW * 0.05;
-        const cellY = areaY + areaH * 0.17;
+        const cellY = areaY + areaH * 0.10; // Célula levemente mais alta
 
         const cellMaxW = areaW * 0.90;
-        const cellMaxH = areaH * 0.45;
+        const cellMaxH = areaH * 0.40;
 
         drawCellImage(
             ctx,
@@ -374,12 +380,12 @@ async function processImage(userImg) {
             cellMaxH
         );
 
-        // FRASE (parte inferior)
+        // FRASE (parte inferior, ajustada para não cortar)
         const textX = areaX + areaW * 0.02;
-        const textY = areaY + areaH * 0.38;
+        const textY = areaY + areaH * 0.35; // Texto mais para cima
 
         const textW = areaW * 0.96;
-        const textH = areaH * 0.62;
+        const textH = areaH * 0.62; // Mais altura para caber
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
@@ -396,22 +402,23 @@ async function processImage(userImg) {
         ctx.clip();
 
         ctx.fillStyle = '#333333';
-        ctx.textAlign = 'left';
+        ctx.textAlign = 'center'; // Centralizado
         ctx.textBaseline = 'middle';
 
-        const centerX = textX + textPadding;
+        const centerX = textX + textW / 2;
         const centerY = textY + textH / 2;
 
         ctx.translate(centerX, centerY);
         ctx.rotate(-0.02);
 
+        // Fonte Patrick Hand
         let fontSize = areaH * 0.105;
         let lineHeight;
         let lines;
 
         do {
-            ctx.font = `${fontSize}px "Comic Sans MS", cursive`;
-            lineHeight = fontSize * 1.05;
+            ctx.font = `${fontSize}px "Patrick Hand", cursive`;
+            lineHeight = fontSize * 1.05; // Mais juntinho
 
             lines = getLines(
                 ctx,
@@ -419,16 +426,17 @@ async function processImage(userImg) {
                 maxTextWidth
             );
 
+            // Limite de redução até 4 para garantir que caiba
             if (
                 lines.length * lineHeight <= textH ||
-                fontSize <= 7
+                fontSize <= 4
             ) {
                 break;
             }
 
             fontSize -= 0.5;
 
-        } while (fontSize >= 5);
+        } while (fontSize >= 4);
 
         const totalTextHeight = lines.length * lineHeight;
 
