@@ -410,12 +410,12 @@ async function processImage(userImg) {
         let lineHeight;
         let lines;
 
-        ctx.font = `${fontSize}px "Comic Sans MS";
+        ctx.font = `${fontSize}px "Comic Sans MS", cursive`;
             lineHeight = fontSize * 1.12;
 
             lines = getLines(
                 ctx,
-                selectedCell.phrase.toLocaleUpperCase('pt-BR'),
+                selectedCell.phrase,
                 maxTextWidth
             );
 
