@@ -355,20 +355,23 @@ async function processImage(userImg) {
             targetHeight
         );
 
-        // ========================================
+                // ========================================
         // POST-IT: POSICIONAMENTO DOS ELEMENTOS
         // ========================================
 
-       const areaX = targetWidth * 0.56;
+        // Área exata do retângulo verde da moldura
+        const areaX = targetWidth * 0.56;
         const areaY = targetHeight * 0.59;
         const areaW = targetWidth * 0.38;
         const areaH = targetHeight * 0.22;
 
-        // CÉLULA (parte superior)
-      const cellX = areaX + areaW * 0.00;
-const cellY = areaY + areaH * 0.10;
-const cellMaxW = areaW * 0.90;
-        const cellMaxH = areaH * 0.42; // Ocupa 42% da altura
+        // CÉLULA (Canto superior esquerdo)
+        const cellX = areaX + areaW * 0.05; 
+        const cellY = areaY + areaH * 0.05; // Colada no topo
+
+        // Célula ocupa cerca de 45% da altura do post-it
+        const cellMaxW = areaW * 0.45; // Largura reduzida para ficar só na esquerda
+        const cellMaxH = areaH * 0.45; 
 
         drawCellImage(
             ctx,
@@ -379,12 +382,12 @@ const cellMaxW = areaW * 0.90;
             cellMaxH
         );
 
-        // FRASE (Fica logo abaixo da célula, preenchendo o resto)
-        const textX = areaX + areaW * 0.03;
-        const textY = areaY + areaH * 0.45; // Começa exatamente onde a célula termina
+        // FRASE (Ocupa a largura toda abaixo da célula)
+        const textX = areaX + areaW * 0.05; // Alinhado com a célula
+        const textY = areaY + areaH * 0.52; // Começa abaixo da célula
 
-        const textW = areaW * 0.94;
-        const textH = areaH * 0.52; // Ocupa o resto da altura do retângulo
+        const textW = areaW * 0.90; // Ocupa toda a largura restante
+        const textH = areaH * 0.43; // Altura disponível até o final do post-it
 
         const textPadding = textW * 0.02;
         const maxTextWidth = textW - textPadding * 2;
@@ -401,23 +404,22 @@ const cellMaxW = areaW * 0.90;
         ctx.clip();
 
         ctx.fillStyle = '#333333';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';   // Alinhado à esquerda
+        ctx.textBaseline = 'top'; // Alinha pelo topo para não criar espaço em cima
 
-        const centerX = textX + textW * 0.04;
-const centerY = textY + textH / 2;
+        const startX = textX + textPadding;
+        const startY = textY + (textH * 0.02); 
 
-        ctx.translate(centerX, centerY);
+        ctx.translate(startX, startY);
         ctx.rotate(-0.02);
 
-        // Fonte Patrick Hand
-        let fontSize = areaH * 0.09;
+        let fontSize = areaH * 0.11; // Fonte inicial
         let lineHeight;
         let lines;
 
         do {
             ctx.font = `${fontSize}px "Patrick Hand", cursive`;
-            lineHeight = fontSize * 1.05; // Mais juntinho
+            lineHeight = fontSize * 1.05;
 
             lines = getLines(
                 ctx,
@@ -425,7 +427,7 @@ const centerY = textY + textH / 2;
                 maxTextWidth
             );
 
-            // Limite de redução até 4 para garantir que caiba
+            // Reduz até 4 para garantir que caiba na altura disponível
             if (
                 lines.length * lineHeight <= textH ||
                 fontSize <= 4
@@ -437,11 +439,8 @@ const centerY = textY + textH / 2;
 
         } while (fontSize >= 4);
 
-        const totalTextHeight = lines.length * lineHeight;
-
-        let currentY =
-            (textH - totalTextHeight) / 2 +
-            lineHeight / 2;
+        // Desenha do topo para baixo
+        let currentY = 0;
 
         for (const line of lines) {
             ctx.fillText(
