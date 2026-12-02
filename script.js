@@ -376,10 +376,10 @@ async function processImage(userImg) {
 
         // FRASE (parte inferior)
         const textX = areaX + areaW * 0.02;
-        const textY = areaY + areaH * 0.40;
+        const textY = areaY + areaH * 0.38;
 
         const textW = areaW * 0.96;
-        const textH = areaH * 0.58;
+        const textH = areaH * 0.62;
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
@@ -411,7 +411,7 @@ async function processImage(userImg) {
 
         do {
             ctx.font = `${fontSize}px "Comic Sans MS", cursive`;
-            lineHeight = fontSize * 1.12;
+            lineHeight = fontSize * 1.05;
 
             lines = getLines(
                 ctx,
