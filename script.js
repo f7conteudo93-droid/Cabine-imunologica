@@ -382,10 +382,9 @@ async function processImage(userImg) {
 
         // FRASE (parte inferior, ajustada para não cortar)
         const textX = areaX + areaW * 0.02;
-        const textY = areaY + areaH * 0.35; // Texto mais para cima
-
+        const textY = areaY + areaH * 0.40; // Começa logo após a célula (0.40)
         const textW = areaW * 0.96;
-        const textH = areaH * 0.62; // Mais altura para caber
+        const textH = areaH * 0.55; // Vai até 0.95 (quase o fim do post-it)
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
