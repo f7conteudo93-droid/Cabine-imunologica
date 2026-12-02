@@ -1,4 +1,3 @@
-
 // ============================================
 // CONFIGURAÇÕES DO PROJETO
 // ============================================
@@ -35,6 +34,12 @@ const CELLS = [
         name: 'Célula NK',
         imgPath: 'img/celula-nk.png',
         phrase: "Encontrei uma célula infectada ou tumoral? Eu posso destruí-la!"
+    },
+    {
+        id: 'monocito',
+        name: 'Monócito',
+        imgPath: 'img/monocito.png',
+        phrase: "Sou especialista em fagocitose! Engulo invasores e posso me transformar em macrófago."
     }
 ];
 
@@ -64,10 +69,46 @@ let selectedCell = null;
 let finalImageBlob = null;
 
 // ============================================
+// CACHE DE IMAGENS (corrige carregamento intermitente)
+// ============================================
+
+const imageCache = new Map();
+
+function loadImage(path) {
+    if (imageCache.has(path)) {
+        return imageCache.get(path);
+    }
+
+    const promise = new Promise((resolve, reject) => {
+        const img = new Image();
+
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(
+            new Error('Erro ao carregar imagem: ' + path)
+        );
+
+        img.src = path;
+    });
+
+    imageCache.set(path, promise);
+    return promise;
+}
+
+// Pré-carrega moldura e todas as células em background
+function preloadAssets() {
+    loadImage(MOLDURA_BASE).catch(() => null);
+    CELLS.forEach(cell => {
+        loadImage(cell.imgPath).catch(() => null);
+    });
+}
+
+// ============================================
 // 1. ACIONAR A CÂMERA NATIVA
 // ============================================
 
 function openNativeCamera() {
+    // Limpa ANTES de abrir (evita abortar leitura em andamento)
+    cameraInput.value = '';
     cameraInput.click();
 }
 
@@ -88,20 +129,21 @@ cameraInput.addEventListener('change', async (event) => {
                     imageOrientation: 'from-image'
                 });
             } catch (error) {
+                // Fallback: alguns WebViews não suportam imageOrientation
                 bitmap = await loadImageFromFile(file);
             }
         } else {
             bitmap = await loadImageFromFile(file);
         }
 
+        // Reduz foto gigante antes de processar (evita travamento)
+        bitmap = await resizeUserImage(bitmap);
+
         await processImage(bitmap);
 
     } catch (error) {
         console.error('Erro ao carregar imagem:', error);
         alert('Não foi possível carregar a imagem. Tente novamente.');
-
-    } finally {
-        cameraInput.value = '';
     }
 });
 
@@ -128,25 +170,36 @@ function loadImageFromFile(file) {
     });
 }
 
-// ============================================
-// 2. CARREGAR IMAGENS DO PROJETO
-// ============================================
+// Reduz a foto do usuário para no máximo 2000px no lado maior
+async function resizeUserImage(bitmap, maxSide = 2000) {
+    const w = bitmap.width || bitmap.naturalWidth;
+    const h = bitmap.height || bitmap.naturalHeight;
 
-function loadImage(path) {
-    return new Promise((resolve, reject) => {
-        const img = new Image();
+    if (!w || !h) return bitmap;
 
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(
-            new Error('Erro ao carregar imagem: ' + path)
-        );
+    const scale = Math.min(1, maxSide / Math.max(w, h));
+    if (scale === 1) return bitmap;
 
-        img.src = path;
-    });
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+
+    const ctx = c.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+
+    // Fecha bitmap original se possível (libera memória)
+    if (bitmap.close) {
+        try { bitmap.close(); } catch (e) {}
+    }
+
+    if ('createImageBitmap' in window) {
+        return await createImageBitmap(c);
+    }
+    return c;
 }
 
 // ============================================
-// 3. AJUSTAR FOTO SEM DEFORMAR
+// 2. AJUSTAR FOTO SEM DEFORMAR
 // ============================================
 
 function drawImageCover(ctx, img, width, height) {
@@ -183,7 +236,7 @@ function drawImageCover(ctx, img, width, height) {
 }
 
 // ============================================
-// 4. QUEBRAR TEXTO EM LINHAS
+// 3. QUEBRAR TEXTO EM LINHAS
 // ============================================
 
 function getLines(ctx, text, maxWidth) {
@@ -213,7 +266,7 @@ function getLines(ctx, text, maxWidth) {
 }
 
 // ============================================
-// 5. CONTROLE DOS BOTÕES
+// 4. CONTROLE DOS BOTÕES
 // ============================================
 
 function setActionButtonsState(enabled) {
@@ -228,7 +281,7 @@ function setActionButtonsState(enabled) {
 }
 
 // ============================================
-// 6. DESENHAR A CÉLULA SEM DEFORMAR
+// 5. DESENHAR A CÉLULA SEM DEFORMAR
 // ============================================
 
 function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
@@ -256,7 +309,7 @@ function drawCellImage(ctx, img, x, y, maxWidth, maxHeight) {
 }
 
 // ============================================
-// 7. PROCESSAMENTO E COMPOSIÇÃO DA IMAGEM
+// 6. PROCESSAMENTO E COMPOSIÇÃO DA IMAGEM
 // ============================================
 
 async function processImage(userImg) {
@@ -317,9 +370,7 @@ async function processImage(userImg) {
         const areaW = targetWidth * 0.30;
         const areaH = targetHeight * 0.22;
 
-        // CÉLULA: MAIOR E NO CANTO SUPERIOR ESQUERDO
-        // O NOME JÁ ESTÁ NA IMAGEM ORIGINAL
-
+        // CÉLULA
         const cellX = areaX + areaW * 0.02;
         const cellY = areaY + areaH * 0.04;
 
@@ -335,8 +386,7 @@ async function processImage(userImg) {
             cellMaxH
         );
 
-        // FRASE: FRENTE DA CÉLULA ATÉ O FINAL DO POST-IT
-
+        // FRASE
         const textX = areaX + areaW * 0.05;
         const textY = areaY + areaH * 0.28;
 
@@ -346,7 +396,6 @@ async function processImage(userImg) {
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
 
-       
         ctx.save();
 
         ctx.beginPath();
@@ -411,9 +460,8 @@ async function processImage(userImg) {
 
         ctx.restore();
 
-
         // ========================================
-        // 7.6 - MOSTRAR RESULTADO
+        // MOSTRAR RESULTADO
         // ========================================
 
         resultCanvas.width = targetWidth;
@@ -431,7 +479,7 @@ async function processImage(userImg) {
             `Você tirou: ${selectedCell.name}!`;
 
         // ========================================
-        // 7.7 - GERAR IMAGEM FINAL
+        // GERAR IMAGEM FINAL
         // ========================================
 
         const blob = await new Promise((resolve, reject) => {
@@ -476,7 +524,7 @@ async function processImage(userImg) {
 }
 
 // ============================================
-// 8. SALVAR IMAGEM
+// 7. SALVAR IMAGEM
 // ============================================
 
 function saveImage() {
@@ -498,7 +546,7 @@ function saveImage() {
 }
 
 // ============================================
-// 9. COMPARTILHAR IMAGEM
+// 8. COMPARTILHAR IMAGEM
 // ============================================
 
 async function shareImage() {
@@ -537,7 +585,7 @@ async function shareImage() {
 }
 
 // ============================================
-// 10. EVENT LISTENERS
+// 9. EVENT LISTENERS
 // ============================================
 
 startBtn.addEventListener('click', openNativeCamera);
@@ -556,7 +604,8 @@ saveBtn.addEventListener('click', saveImage);
 shareBtn.addEventListener('click', shareImage);
 
 // ============================================
-// 11. INICIALIZAÇÃO
+// 10. INICIALIZAÇÃO
 // ============================================
 
 setActionButtonsState(false);
+preloadAssets();   // <-- pré-carrega moldura e células em background
