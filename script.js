@@ -361,10 +361,10 @@ async function processImage(userImg) {
 
         // CÉLULA (parte superior)
         const cellX = areaX + areaW * 0.05;
-        const cellY = areaY + areaH * 0.17;
+        const cellY = areaY + areaH * 0.38;
 
         const cellMaxW = areaW * 0.90;
-        const cellMaxH = areaH * 0.45;
+        const cellMaxH = areaH * 0.60;
 
         drawCellImage(
             ctx,
@@ -428,7 +428,7 @@ async function processImage(userImg) {
 
             fontSize -= 0.5;
 
-        } while (fontSize >= 7);
+        } while (fontSize >= 5);
 
         const totalTextHeight = lines.length * lineHeight;
 
