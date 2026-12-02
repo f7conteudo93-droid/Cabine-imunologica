@@ -376,10 +376,10 @@ async function processImage(userImg) {
         );
 
         // FRASE (parte inferior)
-        const textX = areaX + areaW * 0.10;
+        const textX = areaX + areaW * 0.02;
         const textY = areaY + areaH * 0.43;
 
-        const textW = areaW * 0.90;
+        const textW = areaW * 0.96;
         const textH = areaH * 0.45;
 
         const textPadding = textW * 0.025;
