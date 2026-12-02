@@ -361,7 +361,7 @@ async function processImage(userImg) {
 
         // CÉLULA (parte superior)
         const cellX = areaX + areaW * 0.05;
-        const cellY = areaY + areaH * 0.10;
+        const cellY = areaY + areaH * 0.13;
 
         const cellMaxW = areaW * 0.90;
         const cellMaxH = areaH * 0.45;
@@ -376,7 +376,7 @@ async function processImage(userImg) {
         );
 
         // FRASE (parte inferior)
-        const textX = areaX + areaW * 0.05;
+        const textX = areaX + areaW * 0.10;
         const textY = areaY + areaH * 0.43;
 
         const textW = areaW * 0.90;
@@ -397,10 +397,10 @@ async function processImage(userImg) {
         ctx.clip();
 
         ctx.fillStyle = '#333333';
-        ctx.textAlign = 'center';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
 
-        const centerX = textX + textW / 2;
+        const centerX = textX + textPadding;
         const centerY = textY + textH / 2;
 
         ctx.translate(centerX, centerY);
@@ -411,7 +411,7 @@ async function processImage(userImg) {
         let lines;
 
         do {
-            ctx.font = `bold ${fontSize}px "Times New Roman"`;
+            ctx.font = `${fontSize}px "Comic Sans MS", cursive`;
             lineHeight = fontSize * 1.12;
 
             lines = getLines(
