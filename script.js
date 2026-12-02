@@ -367,7 +367,7 @@ async function processImage(userImg) {
 
         // CÉLULA (Canto superior esquerdo)
         const cellX = areaX + areaW * 0.05; 
-        const cellY = areaY + areaH * 0.12; // Colada no topo
+        const cellY = areaY + areaH * 0.16; // Colada no topo
 
         // Célula ocupa cerca de 45% da altura do post-it
         const cellMaxW = areaW * 0.50; // Largura reduzida para ficar só na esquerda
