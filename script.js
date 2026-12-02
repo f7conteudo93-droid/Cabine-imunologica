@@ -370,8 +370,8 @@ async function processImage(userImg) {
         const cellY = areaY + areaH * 0.10; // Colada no topo
 
         // Célula ocupa cerca de 45% da altura do post-it
-        const cellMaxW = areaW * 0.45; // Largura reduzida para ficar só na esquerda
-        const cellMaxH = areaH * 0.45; 
+        const cellMaxW = areaW * 0.50; // Largura reduzida para ficar só na esquerda
+        const cellMaxH = areaH * 0.48; 
 
         drawCellImage(
             ctx,
