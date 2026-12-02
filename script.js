@@ -361,10 +361,10 @@ async function processImage(userImg) {
 
         // CÉLULA (parte superior)
         const cellX = areaX + areaW * 0.05;
-        const cellY = areaY + areaH * 0.38;
+        const cellY = areaY + areaH * 0.17;
 
         const cellMaxW = areaW * 0.90;
-        const cellMaxH = areaH * 0.60;
+        const cellMaxH = areaH * 0.45;
 
         drawCellImage(
             ctx,
@@ -377,10 +377,10 @@ async function processImage(userImg) {
 
         // FRASE (parte inferior)
         const textX = areaX + areaW * 0.02;
-        const textY = areaY + areaH * 0.45;
+        const textY = areaY + areaH * 0.40;
 
         const textW = areaW * 0.96;
-        const textH = areaH * 0.52;
+        const textH = areaH * 0.58;
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
@@ -410,7 +410,7 @@ async function processImage(userImg) {
         let lineHeight;
         let lines;
 
-        do {ctx.font = `600 ${fontSize}px Arial, sans-serif`;
+        ctx.font = `${fontSize}px "Comic Sans MS";
             lineHeight = fontSize * 1.12;
 
             lines = getLines(
