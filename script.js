@@ -54,7 +54,6 @@ const screens = {
 
 const startBtn = document.getElementById('start-btn');
 const retakeBtn = document.getElementById('retake-btn');
-const saveBtn = document.getElementById('save-btn');
 const shareBtn = document.getElementById('share-btn');
 
 const resultCanvas = document.getElementById('result-canvas');
@@ -107,7 +106,6 @@ function preloadAssets() {
 // ============================================
 
 function openNativeCamera() {
-    // Limpa ANTES de abrir (evita abortar leitura em andamento)
     cameraInput.value = '';
     cameraInput.click();
 }
@@ -129,14 +127,12 @@ cameraInput.addEventListener('change', async (event) => {
                     imageOrientation: 'from-image'
                 });
             } catch (error) {
-                // Fallback: alguns WebViews não suportam imageOrientation
                 bitmap = await loadImageFromFile(file);
             }
         } else {
             bitmap = await loadImageFromFile(file);
         }
 
-        // Reduz foto gigante antes de processar (evita travamento)
         bitmap = await resizeUserImage(bitmap);
 
         await processImage(bitmap);
@@ -170,7 +166,6 @@ function loadImageFromFile(file) {
     });
 }
 
-// Reduz a foto do usuário para no máximo 2000px no lado maior
 async function resizeUserImage(bitmap, maxSide = 2000) {
     const w = bitmap.width || bitmap.naturalWidth;
     const h = bitmap.height || bitmap.naturalHeight;
@@ -187,7 +182,6 @@ async function resizeUserImage(bitmap, maxSide = 2000) {
     const ctx = c.getContext('2d');
     ctx.drawImage(bitmap, 0, 0, c.width, c.height);
 
-    // Fecha bitmap original se possível (libera memória)
     if (bitmap.close) {
         try { bitmap.close(); } catch (e) {}
     }
@@ -270,13 +264,8 @@ function getLines(ctx, text, maxWidth) {
 // ============================================
 
 function setActionButtonsState(enabled) {
-    saveBtn.disabled = !enabled;
     shareBtn.disabled = !enabled;
-
-    saveBtn.style.opacity = enabled ? '1' : '0.5';
     shareBtn.style.opacity = enabled ? '1' : '0.5';
-
-    saveBtn.style.pointerEvents = enabled ? 'auto' : 'none';
     shareBtn.style.pointerEvents = enabled ? 'auto' : 'none';
 }
 
@@ -361,23 +350,21 @@ async function processImage(userImg) {
             targetHeight
         );
 
-              // ========================================
+        // ========================================
         // POST-IT: POSICIONAMENTO DOS ELEMENTOS
         // ========================================
 
-        // Área do papel (o retângulo verde)
         const areaX = targetWidth * 0.58;
         const areaY = targetHeight * 0.58;
         const areaW = targetWidth * 0.36;
         const areaH = targetHeight * 0.24;
 
-        // CÉLULA (parte superior do post-it)
+        // CÉLULA (parte superior)
         const cellX = areaX + areaW * 0.05;
         const cellY = areaY + areaH * 0.05;
 
         const cellMaxW = areaW * 0.90;
-        // Reduzi um pouco a altura máxima da célula para não empurrar o texto
-        const cellMaxH = areaH * 0.45; 
+        const cellMaxH = areaH * 0.45;
 
         drawCellImage(
             ctx,
@@ -388,13 +375,11 @@ async function processImage(userImg) {
             cellMaxH
         );
 
-        // FRASE (parte inferior do post-it)
+        // FRASE (parte inferior)
         const textX = areaX + areaW * 0.05;
-        // Subi o texto para começar logo abaixo da célula
         const textY = areaY + areaH * 0.50;
 
         const textW = areaW * 0.90;
-        // Ajustei a altura da caixa de texto para caber dentro do papel
         const textH = areaH * 0.45;
 
         const textPadding = textW * 0.025;
@@ -528,7 +513,7 @@ async function processImage(userImg) {
 }
 
 // ============================================
-// 7. SALVAR IMAGEM
+// 7. SALVAR IMAGEM (usado como fallback do share)
 // ============================================
 
 function saveImage() {
@@ -604,7 +589,6 @@ retakeBtn.addEventListener('click', () => {
     openNativeCamera();
 });
 
-saveBtn.addEventListener('click', saveImage);
 shareBtn.addEventListener('click', shareImage);
 
 // ============================================
@@ -612,4 +596,4 @@ shareBtn.addEventListener('click', shareImage);
 // ============================================
 
 setActionButtonsState(false);
-preloadAssets();   // <-- pré-carrega moldura e células em background
+preloadAssets();
