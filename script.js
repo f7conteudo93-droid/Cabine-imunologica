@@ -52,13 +52,16 @@ const screens = {
     result: document.getElementById('result-screen')
 };
 
-const startBtn = document.getElementById('start-btn');
+// Botões da tela inicial e de resultado
+const btnCamera = document.getElementById('btn-camera');
+const btnGallery = document.getElementById('btn-gallery');
 const retakeBtn = document.getElementById('retake-btn');
 const shareBtn = document.getElementById('share-btn');
 
 const resultCanvas = document.getElementById('result-canvas');
 const hiddenCanvas = document.getElementById('hidden-canvas');
 const cameraInput = document.getElementById('camera-input');
+const galleryInput = document.getElementById('gallery-input');
 
 // ============================================
 // VARIÁVEIS DE ESTADO
@@ -68,7 +71,7 @@ let selectedCell = null;
 let finalImageBlob = null;
 
 // ============================================
-// CACHE DE IMAGENS (corrige carregamento intermitente)
+// CACHE DE IMAGENS
 // ============================================
 
 const imageCache = new Map();
@@ -93,7 +96,6 @@ function loadImage(path) {
     return promise;
 }
 
-// Pré-carrega moldura e todas as células em background
 function preloadAssets() {
     loadImage(MOLDURA_BASE).catch(() => null);
     CELLS.forEach(cell => {
@@ -102,15 +104,20 @@ function preloadAssets() {
 }
 
 // ============================================
-// 1. ACIONAR A CÂMERA NATIVA
+// 1. ACIONAR CÂMERA / GALERIA
 // ============================================
 
-function openNativeCamera() {
+function openCamera() {
     cameraInput.value = '';
     cameraInput.click();
 }
 
-cameraInput.addEventListener('change', async (event) => {
+function openGallery() {
+    galleryInput.value = '';
+    galleryInput.click();
+}
+
+async function handleFileSelect(event) {
     const file = event.target.files[0];
 
     if (!file) return;
@@ -141,7 +148,10 @@ cameraInput.addEventListener('change', async (event) => {
         console.error('Erro ao carregar imagem:', error);
         alert('Não foi possível carregar a imagem. Tente novamente.');
     }
-});
+}
+
+cameraInput.addEventListener('change', handleFileSelect);
+galleryInput.addEventListener('change', handleFileSelect);
 
 function loadImageFromFile(file) {
     return new Promise((resolve, reject) => {
@@ -406,11 +416,13 @@ async function processImage(userImg) {
         ctx.translate(centerX, centerY);
         ctx.rotate(-0.02);
 
+        // === CONFIGURAÇÕES DE FONTE E TAMANHO (como você arrumou) ===
         let fontSize = areaH * 0.105;
         let lineHeight;
         let lines;
 
-        ctx.font = `${fontSize}px "Comic Sans MS", cursive`;
+        do {
+            ctx.font = `${fontSize}px "Comic Sans MS", cursive`;
             lineHeight = fontSize * 1.12;
 
             lines = getLines(
@@ -512,7 +524,7 @@ async function processImage(userImg) {
 }
 
 // ============================================
-// 7. SALVAR IMAGEM (usado como fallback do share)
+// 7. SALVAR IMAGEM (fallback do share)
 // ============================================
 
 function saveImage() {
@@ -576,7 +588,8 @@ async function shareImage() {
 // 9. EVENT LISTENERS
 // ============================================
 
-startBtn.addEventListener('click', openNativeCamera);
+btnCamera.addEventListener('click', openCamera);
+btnGallery.addEventListener('click', openGallery);
 
 retakeBtn.addEventListener('click', () => {
     screens.result.classList.remove('active');
@@ -584,8 +597,6 @@ retakeBtn.addEventListener('click', () => {
 
     setActionButtonsState(false);
     finalImageBlob = null;
-
-    openNativeCamera();
 });
 
 shareBtn.addEventListener('click', shareImage);
