@@ -361,21 +361,23 @@ async function processImage(userImg) {
             targetHeight
         );
 
-        // ========================================
+              // ========================================
         // POST-IT: POSICIONAMENTO DOS ELEMENTOS
         // ========================================
 
-        const areaX = targetWidth * 0.65;
-        const areaY = targetHeight * 0.72;
-        const areaW = targetWidth * 0.30;
-        const areaH = targetHeight * 0.22;
+        // Área do papel (o retângulo verde)
+        const areaX = targetWidth * 0.58;
+        const areaY = targetHeight * 0.58;
+        const areaW = targetWidth * 0.36;
+        const areaH = targetHeight * 0.24;
 
-        // CÉLULA
-        const cellX = areaX + areaW * 0.02;
-        const cellY = areaY + areaH * 0.04;
+        // CÉLULA (parte superior do post-it)
+        const cellX = areaX + areaW * 0.05;
+        const cellY = areaY + areaH * 0.05;
 
-        const cellMaxW = areaW * 0.92;
-        const cellMaxH = areaH * 0.57;
+        const cellMaxW = areaW * 0.90;
+        // Reduzi um pouco a altura máxima da célula para não empurrar o texto
+        const cellMaxH = areaH * 0.45; 
 
         drawCellImage(
             ctx,
@@ -386,12 +388,14 @@ async function processImage(userImg) {
             cellMaxH
         );
 
-        // FRASE
+        // FRASE (parte inferior do post-it)
         const textX = areaX + areaW * 0.05;
-        const textY = areaY + areaH * 0.28;
+        // Subi o texto para começar logo abaixo da célula
+        const textY = areaY + areaH * 0.50;
 
         const textW = areaW * 0.90;
-        const textH = areaH * 0.58;
+        // Ajustei a altura da caixa de texto para caber dentro do papel
+        const textH = areaH * 0.45;
 
         const textPadding = textW * 0.025;
         const maxTextWidth = textW - textPadding * 2;
